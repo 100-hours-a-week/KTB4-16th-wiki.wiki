@@ -20,7 +20,7 @@
 | --- | --- | --- |
 | API 설계 (계정/자물쇠/대시보드/리포트/그룹) | 09/07 ~ 09/18 | joshua.choi (최보현) |
 | ERD 설계 | 09/07 ~ 09/18 | lulu.roh (노민솔) |
-| 서버 아키텍처 설계 | 09/07 ~ 09/18 | lulu.roh (노민솔) |
+| 서버 아키텍처 설계 | 09/07 ~ 09/18 | lulu.roh (노민솔), lukas.lee (이대훈) |
 | FE/BE Git·GitHub 세팅 및 서버 세팅 | 09/07 ~ 09/18 | lukas.lee (이대훈), joshua.choi (최보현) |
 | 모든 API Swagger 작성 | 09/07 ~ 09/18 | joshua.choi (최보현) |
 | 프로젝트 컨벤션 적용(ESLint·Prettier·Semantic Release·인텔리제이 세팅) 및 디스콰이엇 홍보 내용 작성 | 09/07 ~ 09/18 | jettie.lee (이지현) |
