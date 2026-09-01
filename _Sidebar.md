@@ -14,8 +14,9 @@
 - [[스프린트 플래닝|Sprint‐Planning]]
 - [[스프린트 백로그|Sprint‐Backlog]]
 
-</details>
+<details>
 <summary>WIKI</summary>
+
 - [[비전|Vision]]
 - [[비전|Vision]]
 - [[비전|Vision]]
