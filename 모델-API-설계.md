@@ -76,7 +76,7 @@ V3        버그 수정·안정화
 | 기능1 | `/api/ai/context-recommend` | POST | 위치·날씨·시간·히스토리 기반 곡 추천 | LLM API + 재랭킹 로직 | 동기 |
 | 기능1 | `/api/ai/playlist/save` | POST | 추천 결과를 Spotify/YouTube에 저장 | (모델 없음) | 동기 |
 | 기능2 | `/api/ai/reports/batch-generate` | POST | 월간 리포트 일괄 생성 | CLIP API + LLM API | 비동기 |
-| 기능3 | `/api/ai/photo-recommend` | POST | 사진 무드 분석 → 곡 추천 | CLIP API | 동기 |
+| 기능3 | `/api/ai/photo-recommend` | POST | 사진 무드 분석 → 곡 추천 | CLIP API + LLM API | 동기 |
 | 기능4 | `/api/ai/embeddings/generate` | POST | 자물쇠 임베딩 생성·인덱싱 | CLIP API + 임베딩 API | 비동기 |
 | 기능5 | `/api/ai/memory-search` | POST | 자연어 기억 검색 | LLM API + pgvector | 동기 |
 | 기능6 | `/api/ai/balance/questions/generate` | POST | 밸런스 게임 문항 생성 | LLM API | 동기 |
@@ -269,6 +269,7 @@ Request에는 원본 자물쇠 데이터가 들어있지 않습니다. 백엔드
 ```json
 {
   "moodTags": ["노을", "따뜻한색"],
+  "rewrittenQuery": "노을 지는 바다가 떠오르는 시티팝",
   "tracks": [
     { "title": "여수 밤바다", "artist": "버스커버스커",
       "spotifyUri": "spotify:track:xxxx", "albumArtUrl": "https://..." }
@@ -279,18 +280,20 @@ Request에는 원본 자물쇠 데이터가 들어있지 않습니다. 백엔드
 | 필드 | 설명 |
 |---|---|
 | moodTags | CLIP zero-shot 분류로 뽑은 상위 무드 태그. 사전 정의된 10~20종 중에서 선택 |
+| rewrittenQuery | LLM이 moodTags를 조합해 만든 Spotify 검색어. 디버깅·품질 평가용, 화면 노출 불필요 |
 | tracks | 추천곡 3개. Spotify 검색 결과 상위 후보 중 랜덤 샘플링해 다양성 확보 |
 | degraded | true면 분석·검색 실패로 인기곡 fallback을 내려준 것 |
 
 **내부 처리 순서**
 ```
-CLIP zero-shot 태깅 (사진 → 무드 태그)
-  → 무드 태그 → Spotify 검색어 매핑 테이블 조회
-     (예: "노을 + 따뜻한색" → "시티팝 발라드")
-  → Spotify Search API
-  → top-k 랜덤 샘플링 → 3곡
+① CLIP zero-shot 태깅 (사진 → 무드 태그 여러 개, 예: "노을", "따뜻한색")
+② LLM 쿼리 리라이팅 (무드 태그들 → 자연어 검색어 하나로 결합)
+③ Spotify Search API (검색어로 후보곡 10~20개 확보)
+④ top-k 랜덤 샘플링 (③ 결과 중 무작위 3곡 — API 호출 아님, 서버 내부 처리)
 ```
-CLIP은 사진과 텍스트를 매칭할 뿐 음악을 모르기 때문에, 무드 태그를 검색어로 옮기는 매핑 테이블이 별도로 필요합니다. 이 테이블은 우리가 직접 정의합니다.
+외부 API 호출은 ①②③ 세 번이고, ④는 이미 받아온 목록에서 무작위로 뽑는 로컬 처리라 별도 호출이 아닙니다.
+
+무드 태그를 정적 매핑 테이블로 검색어로 바꾸는 방식은 폐기했습니다. 태그 조합 수(15개 태그면 2개 조합만 105가지)가 손으로 관리하기엔 너무 많아지기 때문입니다. 대신 기능1과 같은 방식으로 LLM이 태그 조합을 자연어 검색어로 바꾸도록 통일했습니다 — 지연은 조금 늘지만(기능1과 동일하게 "수 초 이내" 허용 범위 안), 조합을 사람이 일일이 정의할 필요가 없어지고 두 기능의 리라이팅 로직도 재사용할 수 있습니다.
 
 **에러 / 폴백**
 | 상황 | 응답 |
@@ -537,7 +540,7 @@ AI가 만든 논쟁적인 문항에 투표하면, 다른 답을 고른 4명이 �
 [AI 서버 · FastAPI]
      ├─ 기능1 상황 맞춤 추천  ──▶ LLM API → Spotify Search → 재랭킹
      ├─ 기능2 RECAP 배치     ──▶ CLIP API + LLM API
-     ├─ 기능3 사진 기반 추천  ──▶ CLIP API → 매핑 테이블 → Spotify Search
+     ├─ 기능3 사진 기반 추천  ──▶ CLIP API → LLM API(쿼리 리라이팅) → Spotify Search
      ├─ 기능4 임베딩 인덱싱   ──▶ CLIP API + 임베딩 API → pgvector
      ├─ 기능5 기억 검색      ──▶ LLM API + pgvector 하이브리드 검색
      └─ 기능6 밸런스 게임    ──▶ LLM API(문항) + 파인튜닝 분류 모델(모더레이션)
@@ -548,7 +551,7 @@ AI가 만든 논쟁적인 문항에 투표하면, 다른 답을 고른 4명이 �
 **① 동기 — 사용자가 기다리는 경로 (기능1·3·5)**
 ```
 사진 첨부 → BE POST /recommendations/photo → AI POST /api/ai/photo-recommend
-                                              → CLIP 분석 → 매핑 → Spotify 검색
+                                              → CLIP 분석 → LLM 리라이팅 → Spotify 검색
           ◀────────────── 추천곡 3곡 즉시 반환 ──────────────
 ```
 
@@ -595,6 +598,7 @@ curl -X POST https://ai.muro.internal/api/ai/photo-recommend \
 ```json
 {
   "moodTags": ["노을", "따뜻한색"],
+  "rewrittenQuery": "노을 지는 바다가 떠오르는 시티팝",
   "tracks": [
     { "title": "여수 밤바다", "artist": "버스커버스커", "spotifyUri": "spotify:track:xxxx", "albumArtUrl": "https://..." },
     { "title": "밤편지", "artist": "아이유", "spotifyUri": "spotify:track:yyyy", "albumArtUrl": "https://..." },
