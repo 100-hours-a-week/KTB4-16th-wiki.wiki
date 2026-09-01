@@ -14,9 +14,14 @@
 - [[스프린트 플래닝|Sprint‐Planning]]
 - [[스프린트 백로그|Sprint‐Backlog]]
 
-<details>
-<summary>WIKI</summary>
+</details>
 
-- [[비전|Vision]]
-- [[비전|Vision]]
-- [[비전|Vision]]
+<details>
+<summary>📖 Wiki</summary>
+
+- [[Backend Wiki]]
+- [[Frontend Wiki]]
+- [[Cloud Wiki]]
+- [[AI Wiki]]
+
+</details>
