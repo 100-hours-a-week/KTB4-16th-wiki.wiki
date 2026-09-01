@@ -127,8 +127,8 @@ V3        버그 수정·안정화
 |---|---|---|---|
 | requestId | string | Y | 클라이언트가 발급. 새로고침 시 이전 요청과 구분하는 용도(아래 설명) |
 | userId | string | Y | 개인 히스토리 조회용. 백엔드가 JWT에서 검증한 값 |
-| place | place | N | 없으면 위치·지역 신호 없이 날씨·시간대만으로 추천 |
-| weather | weather | N | 없으면 날씨 신호 제외 |
+| place | place | Y | 없으면 위치·지역 신호 없이 날씨·시간대만으로 추천 |
+| weather | weather | Y | 없으면 날씨 신호 제외 |
 | localTime | string | Y | 시간대 구간화(새벽/아침/오후/저녁/심야)에 사용. 오프셋 포함 |
 | limit | int | N | 기본 5 |
 
