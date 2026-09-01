@@ -1,5 +1,8 @@
 # 프로젝트 이름 Backend Wiki
 
+### [서비스 바로가기](여기에_서비스_URL_삽입)
+[Backend Repository](여기에_백엔드_레포_URL_삽입)
+
 ## 설계
 [0. 프로젝트 요구사항 분석](https://github.com/100-hours-a-week/KTB4-16th-wiki/wiki/F0.-%ED%94%84%EB%A1%9C%EC%A0%9D%ED%8A%B8-%EC%9A%94%EA%B5%AC%EC%82%AC%ED%95%AD-%EB%B6%84%EC%84%9D)
 <br />
@@ -10,9 +13,6 @@
 [3. 기술 검토 및 스택 선정](https://github.com/100-hours-a-week/KTB4-16th-wiki/wiki/F3.-%EA%B8%B0%EC%88%A0-%EA%B2%80%ED%86%A0-%EB%B0%8F-%EC%8A%A4%ED%83%9D-%EC%84%A0%EC%A0%95)
 <br />
 [4. 프로젝트 도메인 테크스펙 작성](https://github.com/100-hours-a-week/KTB4-16th-wiki/wiki/F4.-%ED%94%84%EB%A1%9C%EC%A0%9D%ED%8A%B8-%EB%8F%84%EB%A9%94%EC%9D%B8-%ED%85%8C%ED%81%AC%EC%8A%A4%ED%8E%99-%EC%9E%91%EC%84%B1)
-
-### [서비스 바로가기](여기에_서비스_URL_삽입)
-[Backend Repository](여기에_백엔드_레포_URL_삽입)
 
 <br />
 
