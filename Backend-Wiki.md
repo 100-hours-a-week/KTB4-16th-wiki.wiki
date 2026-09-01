@@ -3,7 +3,7 @@
 # 페이지 생성돼요 제티 !! 한번 https://github.com/100-hours-a-week/8-pumati-wiki/wiki/AI%E2%80%90Wiki 이거보고 바꿔봐요
 
 ## 설계
-[0. 프로젝트 요구사항 분석](https://github.com/100-hours-a-week/KTB4-16th-wiki.wiki.git)
+[0. 프로젝트 요구사항 분석](https://github.com/100-hours-a-week/KTB4-16th-wiki/wiki/F0.-%ED%94%84%EB%A1%9C%EC%A0%9D%ED%8A%B8-%EC%9A%94%EA%B5%AC%EC%82%AC%ED%95%AD-%EB%B6%84%EC%84%9D)
 
 ### [서비스 바로가기](여기에_서비스_URL_삽입)
 [Backend Repository](여기에_백엔드_레포_URL_삽입)
