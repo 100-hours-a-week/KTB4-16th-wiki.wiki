@@ -8,7 +8,7 @@
 | 2단계 | [모델 추론 성능 최적화](모델-추론-성능-최적화) | 작성 완료 |
 | 3단계 | [서비스 아키텍처 모듈화](서비스-아키텍처-모듈화) | 진행중 |
 
-## 2. AI 작업 페이지: [AI repository](여기에-repo-URL)
+## 2. AI 작업 페이지: [AI repository](https://github.com/100-hours-a-week/KTB4-16th-AI)
 
 ## 3. AI 추후 개발 계획(PL미팅 보고)
 
