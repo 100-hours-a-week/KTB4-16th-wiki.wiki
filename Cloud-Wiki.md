@@ -1,5 +1,5 @@
 <h1>[뮤로] 1차 설계</h1>
-<p>'우리 서비스에 왜 필요한지, 우리 서비스에 어떻게 적용해야 할지'에 대해서 '서비스 기준'으로 설계를 진행했습니다.</p>
+<p>'우리 서비스에 왜 필요한지, 우리 서비스에 어떻게 적용해야 할지'에 대해서 '서비스 기준'으로 설계를 진행했다.</p>
 <h2>설계 대전제</h2>
 <ul>
 <li><strong>가정 1.</strong> 우리는 초기 스타트업이고 작은 서비스를 배포한다.</li>
@@ -9,15 +9,9 @@
 <li>가정 5. 주 고객층은 국내 20대 여성이다.</li>
 <li>가정 6. 서비스에서 가장 중요하게 생각하는 가치는 속도이다.</li>
 </ul>
-<p>위치 기반 감성 소셜 서비스 (Location-based Social Memory Service) 카테고리에 해당하는</p>
-<p>뮤로(Muro)는</p>
-<p>&quot;그 장소, 그 순간의 감정을 음악과 함께 기록하고 싶다&quot;는 마음으로</p>
-<p>추억을 특별하게 남기고 싶고 새로운 장소를 발견하고 싶은 사용자에게</p>
-<p>단순 사진/일기 기록 앱이나 인스타그램 위치 태그 기능과 달리</p>
-<p>장소에 음악을 “자물쇠”라는 명칭의 저장단위로 걸어두고, '공간×시간×음악x감정'의 잠금 경험을 제공하며, 동네별 음악 히트맵으로 우리 동네의 숨은 감성까지 발견할 수 있다는 차별점이 있고</p>
-<p>AI 기억 검색 챗봇, 월별 AI 분석 리포트, 자동 플레이리스트 생성 기능을 제공합니다.</p>
-<p>서비스에서 가장 중요하게 생각하는 가치가 속도인 이유는 다음과 같습니다.</p>
-<p><strong>뮤로의 핵심 가치는 &quot;그 장소, 그 순간의 감정&quot;을 기록하는 것입니다. 사용자가 그 순간을 느끼고 앱을 켜는 짧은 시간이 지나면 기록하고 싶은 동기 자체가 사라집니다. 즉 속도는 개발, 배포 프로세스 뿐 아니라 앱의 실제 응답 속도(로딩, API 반응 시간)에도 그대로 적용되는 서비스 본질적 가치입니다. &quot;느린 일상 기록 앱&quot;은 뮤로의 컨셉과 모순됩니다.</strong></p>
+<p>위치 기반 감성 소셜 서비스 (Location-based Social Memory Service) 카테고리에 해당하는 뮤로(Muro)는 &quot;그 장소, 그 순간의 감정을 음악과 함께 기록하고 싶다&quot;는 마음으로 추억을 특별하게 남기고 싶고 새로운 장소를 발견하고 싶은 사용자에게 단순 사진/일기 기록 앱이나 인스타그램 위치 태그 기능과 달리 장소에 음악을 “자물쇠”라는 명칭의 저장단위로 걸어두고, '공간×시간×음악x감정'의 잠금 경험을 제공하며, 동네별 음악 히트맵으로 우리 동네의 숨은 감성까지 발견할 수 있다는 차별점이 있고, AI 기억 검색 챗봇, 월별 AI 분석 리포트, 자동 플레이리스트 생성 기능을 제공한다.</p>
+<p>서비스에서 가장 중요하게 생각하는 가치가 속도인 이유는 다음과 같다.</p>
+<p><strong>뮤로의 핵심 가치는 &quot;그 장소, 그 순간의 감정&quot;을 기록하는 것이다. 사용자가 그 순간을 느끼고 앱을 켜는 짧은 시간이 지나면 기록하고 싶은 동기 자체가 사라진다. 즉 속도는 개발, 배포 프로세스 뿐 아니라 앱의 실제 응답 속도(로딩, API 반응 시간)에도 그대로 적용되는 서비스 본질적 가치이다. &quot;느린 일상 기록 앱&quot;은 뮤로의 컨셉과 모순된다.</strong></p>
 <p><strong>목표:</strong> 작은 비용과 운영 복잡도로 서비스를 빠르게 출시할 수 있는 환경을 만들 것</p>
 <h2>초기 서비스 규모 정의 (목차)</h2>
 <ol>
@@ -29,8 +23,7 @@
 <li>예상 인프라 비용</li>
 </ol>
 <h2>참고: 벤치마크 서비스 - 셋로그(Setlog)</h2>
-<p>셋로그 앱의 MAU는 778만 명으로 여성 76.2%, 10대 23.6%, 20대 45.1%, 30대 22.5%의 비율을 차지하고 있다.</p>
-<p>셋로그(Setlog)는 정해진 시간에 짧은 영상을 촬영해 친구들과 공유하는 폐쇄형 일상 기록 SNS 앱입니다. 별도의 편집 없이도 일기 같은 영상을 만들 수 있다는 점이 특징입니다.</p>
+<p>셋로그 앱의 MAU는 778만 명으로 여성 76.2%, 10대 23.6%, 20대 45.1%, 30대 22.5%의 비율을 차지하고 있다. 셋로그(Setlog)는 정해진 시간에 짧은 영상을 촬영해 친구들과 공유하는 폐쇄형 일상 기록 SNS 앱이다. 별도의 편집 없이도 일기 같은 영상을 만들 수 있다는 점이 특징이다.</p>
 <p>사진, 영상 중심의 공개형 SNS에서 벗어나 실시간으로 일상을 공유하고 기록하는 형태의 서비스라는 점에서 우리의 서비스와 공통점이 존재한다.</p>
 <p>우리의 서비스는 별도의 편집 요소가 거의 없으며 음악만 선택하면 자동으로 그 순간의 나의 음악과 장소, 상태(선택)를 기록할 수 있다.</p>
 <p>우리의 서비스 역시 일상과 음악을 결합하여 기록하고 공유한다는 점에서 10, 20대 여성층을 주 타겟 사용자로 삼았다.</p>
@@ -45,10 +38,10 @@
 <li>셋로그 출시 3개월 이후 사용자 수 : 4.5만 명</li>
 </ul>
 <p>참고 자료 : <a href="https://www.openads.co.kr/content/contentDetail?contsId=16793">https://www.openads.co.kr/content/contentDetail?contsId=16793</a></p>
-<p>첫 출시 이후 3개월 이후 예상 사용자 수를 정의했습니다.</p>
+<p>첫 출시 이후 3개월 이후 예상 사용자 수를 정의했다.</p>
 <h2>1. 예상 사용자 수 정의</h2>
 <h3>총 사용자 : 2만 명</h3>
-<p>첫 출시 이후, 3개월 안에 다음과 같은 사용자가 발생할 것이라 가정했습니다.</p>
+<p>첫 출시 이후, 3개월 안에 다음과 같은 사용자가 발생할 것이라 가정했다.</p>
 <p><strong>1) 인스타그램 릴스를 통한 홍보</strong><br>
 (10대 대상, 20대 대상, 30대 대상, 밈적인 요소만 넣은 영상 대략 10개 제작)로 총 조회수 200만 회 기록</p>
 <ul>
@@ -59,7 +52,7 @@
 <p>참고 자료 : <a href="https://clicksgeek.com/website-conversion-rate-benchmarks/">https://clicksgeek.com/website-conversion-rate-benchmarks/</a></p>
 <p><strong>2) 초기 캠페인 반응을 바탕으로 추가 콘텐츠 15편 제작</strong> → 누적 조회수 약 100만 회 예상</p>
 <ul>
-<li>영상이 바이럴되면 알고리즘이 해당 계정의 '콘텐츠 점수(지수)'를 높게 평가합니다. 따라서 다음 영상을 올렸을 때 비팔로워에게 노출되는 탐색(Explore) 피드나 릴스 탭 버프를 받기 쉬워집니다. 따라서 바이럴 직후 몇 개의 영상은 비교적 높은 조회수를 기록하겠지만, 그 이후 반복되는 주제의 영상 업로드로 사용자의 초반 3초 이탈율 50% 이상을 기록하거나, 완주율(시청 지속 시간)이 낮아져 알고리즘은 즉시 도달 확장을 멈출 것으로 예상. 그래서 초기 조회수보다 낮게 가정.</li>
+<li>영상이 바이럴되면 알고리즘이 해당 계정의 '콘텐츠 점수(지수)'를 높게 평가합니다. 따라서 다음 영상을 올렸을 때 비팔로워에게 노출되는 탐색(Explore) 피드나 릴스 탭 버프를 받기 쉬워진다. 따라서 바이럴 직후 몇 개의 영상은 비교적 높은 조회수를 기록하겠지만, 그 이후 반복되는 주제의 영상 업로드로 사용자의 초반 3초 이탈율 50% 이상을 기록하거나, 완주율(시청 지속 시간)이 낮아져 알고리즘은 즉시 도달 확장을 멈출 것으로 예상. 그래서 초기 조회수보다 낮게 가정.</li>
 <li>전환율 0.4% 적용 (팔로워 기반 채널로 확장되며 도달 대비 관심도가 다소 낮아질 것으로 가정해 1번보다 낮게 책정)</li>
 <li>100만 회 × 0.4% = 약 4,000명</li>
 </ul>
@@ -86,8 +79,8 @@
 </ul>
 <p><strong>총 사용자 수 = 10,000명 + 4,000명 + 7,500명 = 약 2만 명</strong></p>
 <ul>
-<li>셋로그의 경우 출시 3개월 이후 사용자 수가 4.5만 명인데, 셋로그와 비슷한 경향의 일상 기록형 앱에 음악이라는 특수성이 붙은 서비스이기 때문에 셋로그의 사용자보다는 절반 정도 적은 사용자 수로 가정했습니다.</li>
-<li>또한 v2, v3에 급격히 성장하는 서비스라고 사전에 가정해두었기 때문에 v1 배포 때도 1만 명이 넘는 초기 사용자가 있을 것이라고 가정했습니다.</li>
+<li>셋로그의 경우 출시 3개월 이후 사용자 수가 4.5만 명인데, 셋로그와 비슷한 경향의 일상 기록형 앱에 음악이라는 특수성이 붙은 서비스이기 때문에 셋로그의 사용자보다는 절반 정도 적은 사용자 수로 가정했다.</li>
+<li>또한 v2, v3에 급격히 성장하는 서비스라고 사전에 가정해두었기 때문에 v1 배포 때도 1만 명이 넘는 초기 사용자가 있을 것이라고 가정했다.</li>
 </ul>
 <p>참고 자료 : <a href="https://www.i-boss.co.kr/ab-6141-71439">https://www.i-boss.co.kr/ab-6141-71439</a></p>
 <p>참고 자료 : <a href="https://www.iconsumer.or.kr/news/articleView.html?idxno=26831">https://www.iconsumer.or.kr/news/articleView.html?idxno=26831</a></p>
@@ -95,19 +88,19 @@
 <p>참고 자료 : <a href="https://www.socialinsider.io/social-media-benchmarks/instagram-stories-benchmarks">https://www.socialinsider.io/social-media-benchmarks/instagram-stories-benchmarks</a></p>
 <p>참고 자료 : <a href="https://thunderbit.com/ko/blog/referral-marketing-stats">https://thunderbit.com/ko/blog/referral-marketing-stats</a></p>
 <h3>MAU (Monthly Active Users) : 2만 명</h3>
-<p>총 사용자 수와 MAU가 동일한 이유는 초기 사용자의 경우 재방문 비율이 높을 것으로 예상하여, 재방문 비율을 70%로 가정했고, 신규 사용자 수를 30%로 가정했습니다.</p>
+<p>총 사용자 수와 MAU가 동일한 이유는 초기 사용자의 경우 재방문 비율이 높을 것으로 예상하여, 재방문 비율을 70%로 가정했고, 신규 사용자 수를 30%로 가정했다.</p>
 <ul>
-<li>재방문 비율을 높게 가정한 이유는 첫 3개월 내의 가입한 사용자이기 때문에 70% 이상의 사용자가 그 달에도 활동한다고 가정했습니다.</li>
-<li>초기 3개월, 사용자가 2만 명인 빠르게 성장하고 있는 서비스라고 가정하여 신규 사용자 수도 30% 비율로 가정했습니다.</li>
+<li>재방문 비율을 높게 가정한 이유는 첫 3개월 내의 가입한 사용자이기 때문에 70% 이상의 사용자가 그 달에도 활동한다고 가정했다.</li>
+<li>초기 3개월, 사용자가 2만 명인 빠르게 성장하고 있는 서비스라고 가정하여 신규 사용자 수도 30% 비율로 가정했다.</li>
 </ul>
 <h3>DAU (Daily Active Users) : 5,000명</h3>
 <p>일반 유틸리티 앱: DAU/MAU 10~20%, 초고빈도 소셜 앱(인스타그램 등): 50~60%, 일상 기록 앱(매일 한 번씩 기록하는 습관 기반 서비스): 통상 20~30%</p>
-<p>뮤로는 그 순간의 음악을 기록하는 습관형 서비스지만 하루 종일 여러 번 들어오는 서비스는 아니므로, 일상 기록 앱 벤치마크의 중간값 25%를 적용합니다.</p>
+<p>뮤로는 그 순간의 음악을 기록하는 습관형 서비스지만 하루 종일 여러 번 들어오는 서비스는 아니므로, 일상 기록 앱 벤치마크의 중간값 25%를 적용했다.</p>
 <p><strong>DAU = MAU(20,000명) × 25% = 5,000명</strong></p>
 <h3>TS (Time Spent) : 1분 20초</h3>
 <p>사용자들의 주 이용 기능</p>
 <ul>
-<li>목업 html을 활용해서 직접 테스트해보았습니다.
+<li>목업 html을 활용해서 직접 테스트 진행
 <ul>
 <li>현재 듣고 있는 음악 기록(자물쇠 생성) : 45초
 <ul>
@@ -193,7 +186,9 @@
 <h2>3. 서버 구성요소</h2>
 <h3>3.1. 서버 옵션</h3>
 <p><strong>온프레미스 서버</strong></p>
-<p>사업장 내부에 직접 설치하는 물리 서버</p>
+<ul>
+<li>사업장 내부에 직접 설치하는 물리 서버</li>
+</ul>
 <p>장점</p>
 <ul>
 <li>서버 하드웨어와 소프트웨어를 완전히 제어할 수 있어 비즈니스 요구에 맞게 구성할 수 있다</li>
@@ -209,7 +204,9 @@
 <li>물리적인 서버 전용 공간과 적절한 환경 조건을 갖춰야 한다</li>
 </ul>
 <p><strong>클라우드 서버</strong></p>
-<p>제3자 공급업체가 운영하는 가상 서버이다.</p>
+<ul>
+<li>제3자 공급업체가 운영하는 가상 서버</li>
+</ul>
 <p>장점</p>
 <ul>
 <li>새 하드웨어에 투자하지 않고도 비즈니스 필요에 따라 리소스를 자유롭게 늘리거나 줄일 수 있다</li>
@@ -223,10 +220,12 @@
 <li>클라우드 공급업체가 강력한 보안을 제공하더라도, 데이터를 외부에 저장하는 것은 고유한 위험을 수반할 수 있다</li>
 </ul>
 <p><strong>최종 선택: 클라우드 서버</strong></p>
-<p>온프레미스 인프라의 가장 큰 부담은 초기 투자비용입니다.</p>
+<ul>
+<li>온프레미스 인프라의 가장 큰 부담은 초기 투자비용이다.</li>
+</ul>
 <p>일반적인 비용 예시 (추정치)</p>
 <ul>
-<li>주의: 아래는 업계 평균을 기반으로 한 추정치이며 실제는 기업마다 다를 수 있습니다.</li>
+<li>주의: 아래는 업계 평균을 기반으로 한 추정치이며 실제는 기업마다 다를 수 있다.</li>
 </ul>
 <p>[클라우드 월 500만 원 사용 기업의 온프레미스 전환 시]</p>
 
@@ -240,19 +239,43 @@ IDC 공간 임대 | 월 150만원 | 서울 기준
 
 
 <h3>비용적인 측면에서 뭐가 더 우위인지 확인해보자</h3>
-<p>같은 스펙으로 한달동안의 비용을 계산해보았다.</p>
-<p>AWS m7i.xlarge: 272,786원</p>
-<p>GCP n2-standard-4 : 219,670원</p>
-<p>Azure D4s v5 : 259,797원</p>
-<p>AWS EC2 t3.medium (2vCPU, 4GB RAM) → 약 $30.37/월</p>
-<p>Azure B2s (2vCPU, 4GB RAM) → 약 $31/월</p>
-<p>GCP e2-medium (2vCPU, 4GP RAM) → 약 $29/월</p>
-<p><a href="https://www.ncloud.com/charge/price/ko">https://www.ncloud.com/charge/price/ko</a></p>
-<p><a href="https://www.nhncloud.com/kr/pricing/calculator?c=compute&amp;s=instance">https://www.nhncloud.com/kr/pricing/calculator?c=compute&amp;s=instance</a></p>
-<p><a href="https://cloud.kt.com/product/productDetail?prodId=P000000005">https://cloud.kt.com/product/productDetail?prodId=P000000005</a></p>
-<p><a href="https://cloud.google.com/products/compute/pricing/general-purpose?hl=ko">https://cloud.google.com/products/compute/pricing/general-purpose?hl=ko</a></p>
-<p><a href="https://azure.microsoft.com/ko-kr/pricing/details/virtual-machines/linux/">https://azure.microsoft.com/ko-kr/pricing/details/virtual-machines/linux/</a></p>
-<p><a href="https://aws.amazon.com/ec2/pricing/on-demand/">https://aws.amazon.com/ec2/pricing/on-demand/</a></p>
+<ul>
+<li>같은 스펙으로 한달동안의 비용을 계산해보았다.</li>
+</ul>
+<ol>
+<li>고성능 인스턴스의 경우
+<ul>
+<li>AWS m7i.xlarge: 272,786원</li>
+<li>GCP n2-standard-4 : 219,670원</li>
+<li>Azure D4s v5 : 259,797원</li>
+</ul>
+</li>
+<li>일반적인 인스턴스의 경우
+<ul>
+<li>AWS EC2 t3.medium (2vCPU, 4GB RAM) → 약 $30.37/월</li>
+<li>Azure B2s (2vCPU, 4GB RAM) → 약 $31/월</li>
+<li>GCP e2-medium (2vCPU, 4GP RAM) → 약 $29/월</li>
+</ul>
+</li>
+</ol>
+<h3>버스터블이 가능한 인스턴스를 선택한 이유(e2 시리즈, t 시리즈)</h3>
+<ul>
+<li>우리 서비스는 평균 트래픽이 낮고 짧은 스파이크가 많은 서비스이다. e2.medium은 지속 cpu 성능을 제공하는 VM이고, 순간적인 부하에서는 CPU 버스팅 기능을 무료로 제공해 VM에서 원래 할당된 것보다 많은 CPU를 제공할 수도 있다.</li>
+<li>e2-medium 버스팅 시간 120초, 우리 서비스 핵심기능 사용시간 80초</li>
+<li>T시리즈는 크레딧 소모, CPU 크레딧을 전부 소모하면 비용 발생</li>
+<li>그래서 평상시에도 낮은 비용에 짧은 스파이크에 대응할 수 있는 e2로 결정하게 되었다.</li>
+</ul>
+<p>참고 자료 : <a href="https://www.ncloud.com/charge/price/ko">https://www.ncloud.com/charge/price/ko</a></p>
+<p>참고 자료 : <a href="https://www.nhncloud.com/kr/pricing/calculator?c=compute&amp;s=instance">https://www.nhncloud.com/kr/pricing/calculator?c=compute&amp;s=instance</a></p>
+<p>참고 자료 : <a href="https://cloud.kt.com/product/productDetail?prodId=P000000005">https://cloud.kt.com/product/productDetail?prodId=P000000005</a></p>
+<p>참고 자료 : <a href="https://cloud.google.com/products/compute/pricing/general-purpose?hl=ko">https://cloud.google.com/products/compute/pricing/general-purpose?hl=ko</a></p>
+<p>참고 자료 : <a href="https://azure.microsoft.com/ko-kr/pricing/details/virtual-machines/linux/">https://azure.microsoft.com/ko-kr/pricing/details/virtual-machines/linux/</a></p>
+<p>참고 자료 : <a href="https://aws.amazon.com/ec2/pricing/on-demand/">https://aws.amazon.com/ec2/pricing/on-demand/</a></p>
+<p>참고 자료 : <a href="https://www.quora.com/What-are-the-different-types-of-instances">https://www.quora.com/What-are-the-different-types-of-instances</a></p>
+<p>참고 자료 : <a href="https://docs.cloud.google.com/compute/docs/general-purpose-machines?hl=ko#e2-shared-core">https://docs.cloud.google.com/compute/docs/general-purpose-machines?hl=ko#e2-shared-core</a></p>
+<p>참고 자료 : <a href="https://docs.cloud.google.com/architecture?hl=ko&amp;category=aiandmachinelearning">https://docs.cloud.google.com/architecture?hl=ko&amp;category=aiandmachinelearning</a></p>
+<p>참고 자료 : <a href="https://aws.amazon.com/ko/architecture/compute-hpc/">https://aws.amazon.com/ko/architecture/compute-hpc/</a></p>
+<p>참고 자료 : <a href="https://www.ncloud.com/intro/architecture?page=1">https://www.ncloud.com/intro/architecture?page=1</a></p>
 <ul>
 <li>그렇다면 비용적으로 가장 우수한건
 <ul>
@@ -260,17 +283,13 @@ IDC 공간 임대 | 월 150만원 | 서울 기준
 </ul>
 </li>
 </ul>
-<p><a href="https://docs.cloud.google.com/architecture?hl=ko&amp;category=aiandmachinelearning">https://docs.cloud.google.com/architecture?hl=ko&amp;category=aiandmachinelearning</a></p>
-<p><a href="https://aws.amazon.com/ko/architecture/compute-hpc/">https://aws.amazon.com/ko/architecture/compute-hpc/</a></p>
-<p><a href="https://www.ncloud.com/intro/architecture?page=1">https://www.ncloud.com/intro/architecture?page=1</a></p>
 <p><strong>최종 선택: Google Cloud Platform(GCP)</strong></p>
 <ul>
 <li>GCP 지원금 300$에 이점이 매우 크다.</li>
 <li>v3 기준 총 사용자 수 2만명에 비례해 인스턴스 비용이 매우 커질것을 우려하여 GCP를 사용하기로 결정했다.</li>
 <li>나중에 300달러를 다 사용했다고 가정하면 AWS MGN을 사용해서 AWS로 마이그레이션 또한 가능하다.</li>
 </ul>
-<p><a href="https://www.youtube.com/watch?v=oZOH9luR5rI&amp;t=1s">https://www.youtube.com/watch?v=oZOH9luR5rI&amp;t=1s</a></p>
-<h3>인스턴스 스펙 정하기</h3>
+<p>참고 자료 : <a href="https://www.youtube.com/watch?v=oZOH9luR5rI&amp;t=1s">https://www.youtube.com/watch?v=oZOH9luR5rI&amp;t=1s</a></p>
 <h3>운영체제</h3>
 <ul>
 <li>CentOS
@@ -329,15 +348,11 @@ IDC 공간 임대 | 월 150만원 | 서울 기준
 </ul>
 </li>
 </ul>
-<p><a href="https://cloud.google.com/compute/disks-image-pricing?hl=ko">https://cloud.google.com/compute/disks-image-pricing?hl=ko</a></p>
-<p><a href="https://docs.cloud.google.com/compute/docs/images/premium/rhel-faq?hl=ko">https://docs.cloud.google.com/compute/docs/images/premium/rhel-faq?hl=ko</a></p>
-<p><a href="https://idea9329.tistory.com/504">https://idea9329.tistory.com/504</a></p>
+<p>참고 자료 : <a href="https://cloud.google.com/compute/disks-image-pricing?hl=ko">https://cloud.google.com/compute/disks-image-pricing?hl=ko</a></p>
+<p>참고 자료 : <a href="https://docs.cloud.google.com/compute/docs/images/premium/rhel-faq?hl=ko">https://docs.cloud.google.com/compute/docs/images/premium/rhel-faq?hl=ko</a></p>
+<p>참고 자료 : <a href="https://idea9329.tistory.com/504">https://idea9329.tistory.com/504</a></p>
 <ul>
-<li>운영체제들의 장단점을 비교 했을때 비용이 들지 않으며, 장애 복구가 비교적 쉬운
-<ul>
-<li>ubuntu를 선택했습니다.</li>
-</ul>
-</li>
+<li>운영체제들의 장단점을 비교 했을때 비용이 들지 않으며, 장애 복구가 비교적 쉬운 Ubuntu를 선택했다.</li>
 </ul>
 <h3>VM 스펙 정하기</h3>
 <ul>
@@ -369,14 +384,17 @@ IDC 공간 임대 | 월 150만원 | 서울 기준
 <li>초기 프로젝트에는 개발 속도에 임팩트가 더 중요하다.
 <ul>
 <li>트래픽이 늘게 되어 프론트엔드, 백엔드 서버를 여러 대로 늘려야 하는 상황에서 특정 VM 안에서 실행되는 DB 컨테이너는 해당 서버에 종속되고, 단일 장애 지점이 된다.</li>
-<li><strong>어 그럼 데이터베이스 VM 더 늘리면 되는거 아닌가요?</strong></li>
+<li><strong>데이터베이스 VM 더 늘리면 되는거 아닌가?</strong>
+<ul>
 <li>백엔드 서버처럼 VM를 추가한다고 해서 데이터베이스는 확장 되지 않는다.</li>
 <li>두 개의 DB를 동일하게 유지하려면
 <ul>
 <li>Primary-Replica 복제</li>
 <li>백업 검증</li>
-<li>읽기 요청 분산 등등 정합성을 위해 설정해야할 것이 너무너무 많다.</li>
+<li>읽기 요청 분산 등등 정합성을 위해 설정해야할 것이 너무 많다.</li>
 <li>이 방식은 운영의 복잡도를 증가시키는 트리거가 될 수 있다.</li>
+</ul>
+</li>
 </ul>
 </li>
 </ul>
@@ -389,14 +407,7 @@ IDC 공간 임대 | 월 150만원 | 서울 기준
 </ul>
 </li>
 </ul>
-<pre><code class="language-yaml">비용과 관리 부담 Trade-OFF
-
-관리 부담이 더 문제임
-우리는 3달정도 진행되는 개인적으로 짧으면 짧다고 생각되는 프로젝트인데, 
-개발만 2개월이 안되는 시간을 진행하는데 운영부담을 더 늘릴 이유가 없다.
-심지어 DB를 직접 설치 운영하는건 해본적이 없는 사람들이다.
-일단 안정적인 배포를 가져간다음 별도 VM내부의 DB로 마이그레이션 하는 방법이 더 좋다고 생각한다.
-</code></pre>
+<p>→ 일단 안정적인 배포를 가져간다음 별도 VM내부의 DB로 마이그레이션 하는 방법이 더 좋다고 생각한다.</p>
 <h2>4. 배포 빈도</h2>
 <p>DevOps 연구 및 평가(DORA)팀은 DevOps 성능을 측정하는 네 가지 메트릭을 확인했다. 두 가지 핵심 DevOps 영역으로 나뉜다.</p>
 <ul>
@@ -434,13 +445,28 @@ IDC 공간 임대 | 월 150만원 | 서울 기준
 <li>참고자료 : <a href="https://services.google.com/fh/files/misc/state-of-devops-2021.pdf">https://services.google.com/fh/files/misc/state-of-devops-2021.pdf</a></li>
 </ul>
 <h2>5. 장애 허용 수준</h2>
-<p>장애 허용 수준을 산정하기 위해 사용자 관점과</p>
-<p>사용자의 관점에서</p>
+<p>장애 허용 수준을 산정하기 위해 사용자 관점과 우리의 스타트업 관점에서 각 질문을 통해 우리 서비스의 중요도를체크했다.</p>
+<p>사용자의 관점</p>
+<ul>
+<li>서비스 중단 시에 사용자의 생명, 안전, 재산에 즉각적이고 직접적인 피해를 주는가?</li>
+<li>국가 안보와 기반시설 운영에 치명적 영향을 줄 수 있는가?</li>
+<li>사용자의 생명, 안전, 재산 등에 간접적, 잠재적 피해 발생이 우려되는가?</li>
+<li>사용자가 생활에 필수적인 서비스를 이용하지 못해, 사회적, 경제적 활동에 큰 불편을 초래하는가?</li>
+</ul>
+<p>스타트업 관점</p>
+<ul>
+<li>재난, 재해 발생 시에도 중단없이 운영되어야 할 서비스인가?</li>
+<li>재난, 재해 발생 시에 빠른 시간 내(12시간 이내)에 복구가 필요한 서비스인가?</li>
+<li>장애 발생 시, 브랜드 신뢰도에 치명적인가?</li>
+<li>장애 발생 시, 즉각적 매출 손실 및 법적 제재가 있는가?</li>
+</ul>
+<p>참고 자료 :</p>
+<p><a href="attachment:4019c764-842d-4839-b5f1-c69e71711486:%E1%84%92%E1%85%A2%E1%86%BC%E1%84%8C%E1%85%A5%E1%86%BC%E1%84%80%E1%85%B5%E1%84%80%E1%85%AA%E1%86%AB_%E1%84%86%E1%85%B5%E1%86%BE_%E1%84%80%E1%85%A9%E1%86%BC%E1%84%80%E1%85%A9%E1%86%BC%E1%84%80%E1%85%B5%E1%84%80%E1%85%AA%E1%86%AB_%E1%84%8C%E1%85%A5%E1%86%BC%E1%84%87%E1%85%A9%E1%84%89%E1%85%B5%E1%84%89%E1%85%B3%E1%84%90%E1%85%A6%E1%86%B7_%E1%84%8B%E1%85%A1%E1%86%AB%E1%84%8C%E1%85%A5%E1%86%BC%E1%84%89%E1%85%A5%E1%86%BC_%E1%84%80%E1%85%A9%E1%84%89%E1%85%B5(%E1%84%92%E1%85%A2%E1%86%BC%E1%84%8C%E1%85%A5%E1%86%BC%E1%84%8B%E1%85%A1%E1%86%AB%E1%84%8C%E1%85%A5%E1%86%AB%E1%84%87%E1%85%AE_%E1%84%80%E1%85%A9%E1%84%89%E1%85%B5_%E1%84%8C%E1%85%A62026-23%E1%84%92%E1%85%A9).pdf">행정기관 및 공공기관 정보시스템 안정성 고시(행정안전부 고시 제2026-23호).pdf</a></p>
 <h2>6. 예상 인프라 비용</h2>
 <p><em>(내용 미정 - 추후 작성 예정)</em></p>
-<!-- notionvc: d5f20549-0e31-4561-bed0-2b094519906c --># [뮤로] 1차 설계
+<!-- notionvc: 62cd0908-273a-435b-b562-2aa335132ce8 --># [뮤로] 1차 설계
 
-'우리 서비스에 왜 필요한지, 우리 서비스에 어떻게 적용해야 할지'에 대해서 '서비스 기준'으로 설계를 진행했습니다.
+'우리 서비스에 왜 필요한지, 우리 서비스에 어떻게 적용해야 할지'에 대해서 '서비스 기준'으로 설계를 진행했다.
 
 ## 설계 대전제
 
@@ -451,23 +477,11 @@ IDC 공간 임대 | 월 150만원 | 서울 기준
 - 가정 5. 주 고객층은 국내 20대 여성이다.
 - 가정 6. 서비스에서 가장 중요하게 생각하는 가치는 속도이다.
 
-위치 기반 감성 소셜 서비스 (Location-based Social Memory Service) 카테고리에 해당하는
+위치 기반 감성 소셜 서비스 (Location-based Social Memory Service) 카테고리에 해당하는 뮤로(Muro)는 "그 장소, 그 순간의 감정을 음악과 함께 기록하고 싶다"는 마음으로 추억을 특별하게 남기고 싶고 새로운 장소를 발견하고 싶은 사용자에게 단순 사진/일기 기록 앱이나 인스타그램 위치 태그 기능과 달리 장소에 음악을 “자물쇠”라는 명칭의 저장단위로 걸어두고, '공간×시간×음악x감정'의 잠금 경험을 제공하며, 동네별 음악 히트맵으로 우리 동네의 숨은 감성까지 발견할 수 있다는 차별점이 있고, AI 기억 검색 챗봇, 월별 AI 분석 리포트, 자동 플레이리스트 생성 기능을 제공한다.
 
-뮤로(Muro)는
+서비스에서 가장 중요하게 생각하는 가치가 속도인 이유는 다음과 같다.
 
-"그 장소, 그 순간의 감정을 음악과 함께 기록하고 싶다"는 마음으로
-
-추억을 특별하게 남기고 싶고 새로운 장소를 발견하고 싶은 사용자에게
-
-단순 사진/일기 기록 앱이나 인스타그램 위치 태그 기능과 달리
-
-장소에 음악을 “자물쇠”라는 명칭의 저장단위로 걸어두고, '공간×시간×음악x감정'의 잠금 경험을 제공하며, 동네별 음악 히트맵으로 우리 동네의 숨은 감성까지 발견할 수 있다는 차별점이 있고
-
- AI 기억 검색 챗봇, 월별 AI 분석 리포트, 자동 플레이리스트 생성 기능을 제공합니다.
-
-서비스에서 가장 중요하게 생각하는 가치가 속도인 이유는 다음과 같습니다.
-
-**뮤로의 핵심 가치는 "그 장소, 그 순간의 감정"을 기록하는 것입니다. 사용자가 그 순간을 느끼고 앱을 켜는 짧은 시간이 지나면 기록하고 싶은 동기 자체가 사라집니다. 즉 속도는 개발, 배포 프로세스 뿐 아니라 앱의 실제 응답 속도(로딩, API 반응 시간)에도 그대로 적용되는 서비스 본질적 가치입니다. "느린 일상 기록 앱"은 뮤로의 컨셉과 모순됩니다.**
+**뮤로의 핵심 가치는 "그 장소, 그 순간의 감정"을 기록하는 것이다. 사용자가 그 순간을 느끼고 앱을 켜는 짧은 시간이 지나면 기록하고 싶은 동기 자체가 사라진다. 즉 속도는 개발, 배포 프로세스 뿐 아니라 앱의 실제 응답 속도(로딩, API 반응 시간)에도 그대로 적용되는 서비스 본질적 가치이다. "느린 일상 기록 앱"은 뮤로의 컨셉과 모순된다.**
 
 **목표:** 작은 비용과 운영 복잡도로 서비스를 빠르게 출시할 수 있는 환경을 만들 것 
 
@@ -482,9 +496,7 @@ IDC 공간 임대 | 월 150만원 | 서울 기준
 
 ## 참고: 벤치마크 서비스 - 셋로그(Setlog)
 
-셋로그 앱의 MAU는 778만 명으로 여성 76.2%, 10대 23.6%, 20대 45.1%, 30대 22.5%의 비율을 차지하고 있다.
-
-셋로그(Setlog)는 정해진 시간에 짧은 영상을 촬영해 친구들과 공유하는 폐쇄형 일상 기록 SNS 앱입니다. 별도의 편집 없이도 일기 같은 영상을 만들 수 있다는 점이 특징입니다.
+셋로그 앱의 MAU는 778만 명으로 여성 76.2%, 10대 23.6%, 20대 45.1%, 30대 22.5%의 비율을 차지하고 있다. 셋로그(Setlog)는 정해진 시간에 짧은 영상을 촬영해 친구들과 공유하는 폐쇄형 일상 기록 SNS 앱이다. 별도의 편집 없이도 일기 같은 영상을 만들 수 있다는 점이 특징이다. 
 
 사진, 영상 중심의 공개형 SNS에서 벗어나 실시간으로 일상을 공유하고 기록하는 형태의 서비스라는 점에서 우리의 서비스와 공통점이 존재한다.
 
@@ -509,13 +521,13 @@ IDC 공간 임대 | 월 150만원 | 서울 기준
 
 참고 자료 : https://www.openads.co.kr/content/contentDetail?contsId=16793
 
-첫 출시 이후 3개월 이후 예상 사용자 수를 정의했습니다.
+첫 출시 이후 3개월 이후 예상 사용자 수를 정의했다.
 
 ## 1. 예상 사용자 수 정의
 
 ### 총 사용자 : 2만 명
 
-첫 출시 이후, 3개월 안에 다음과 같은 사용자가 발생할 것이라 가정했습니다.
+첫 출시 이후, 3개월 안에 다음과 같은 사용자가 발생할 것이라 가정했다.
 
 **1) 인스타그램 릴스를 통한 홍보**
 (10대 대상, 20대 대상, 30대 대상, 밈적인 요소만 넣은 영상 대략 10개 제작)로 총 조회수 200만 회 기록
@@ -528,7 +540,7 @@ IDC 공간 임대 | 월 150만원 | 서울 기준
 
 **2) 초기 캠페인 반응을 바탕으로 추가 콘텐츠 15편 제작** → 누적 조회수 약 100만 회 예상
 
-- 영상이 바이럴되면 알고리즘이 해당 계정의 '콘텐츠 점수(지수)'를 높게 평가합니다. 따라서 다음 영상을 올렸을 때 비팔로워에게 노출되는 탐색(Explore) 피드나 릴스 탭 버프를 받기 쉬워집니다. 따라서 바이럴 직후 몇 개의 영상은 비교적 높은 조회수를 기록하겠지만, 그 이후 반복되는 주제의 영상 업로드로 사용자의 초반 3초 이탈율 50% 이상을 기록하거나, 완주율(시청 지속 시간)이 낮아져 알고리즘은 즉시 도달 확장을 멈출 것으로 예상. 그래서 초기 조회수보다 낮게 가정.
+- 영상이 바이럴되면 알고리즘이 해당 계정의 '콘텐츠 점수(지수)'를 높게 평가합니다. 따라서 다음 영상을 올렸을 때 비팔로워에게 노출되는 탐색(Explore) 피드나 릴스 탭 버프를 받기 쉬워진다. 따라서 바이럴 직후 몇 개의 영상은 비교적 높은 조회수를 기록하겠지만, 그 이후 반복되는 주제의 영상 업로드로 사용자의 초반 3초 이탈율 50% 이상을 기록하거나, 완주율(시청 지속 시간)이 낮아져 알고리즘은 즉시 도달 확장을 멈출 것으로 예상. 그래서 초기 조회수보다 낮게 가정.
 - 전환율 0.4% 적용 (팔로워 기반 채널로 확장되며 도달 대비 관심도가 다소 낮아질 것으로 가정해 1번보다 낮게 책정)
 - 100만 회 × 0.4% = 약 4,000명
 
@@ -548,8 +560,8 @@ IDC 공간 임대 | 월 150만원 | 서울 기준
 
 **총 사용자 수 = 10,000명 + 4,000명 + 7,500명 = 약 2만 명**
 
-- 셋로그의 경우 출시 3개월 이후 사용자 수가 4.5만 명인데, 셋로그와 비슷한 경향의 일상 기록형 앱에 음악이라는 특수성이 붙은 서비스이기 때문에 셋로그의 사용자보다는 절반 정도 적은 사용자 수로 가정했습니다.
-- 또한 v2, v3에 급격히 성장하는 서비스라고 사전에 가정해두었기 때문에 v1 배포 때도 1만 명이 넘는 초기 사용자가 있을 것이라고 가정했습니다.
+- 셋로그의 경우 출시 3개월 이후 사용자 수가 4.5만 명인데, 셋로그와 비슷한 경향의 일상 기록형 앱에 음악이라는 특수성이 붙은 서비스이기 때문에 셋로그의 사용자보다는 절반 정도 적은 사용자 수로 가정했다.
+- 또한 v2, v3에 급격히 성장하는 서비스라고 사전에 가정해두었기 때문에 v1 배포 때도 1만 명이 넘는 초기 사용자가 있을 것이라고 가정했다.
 
 참고 자료 : https://www.i-boss.co.kr/ab-6141-71439
 
@@ -563,16 +575,16 @@ IDC 공간 임대 | 월 150만원 | 서울 기준
 
 ### MAU (Monthly Active Users) : 2만 명
 
-총 사용자 수와 MAU가 동일한 이유는 초기 사용자의 경우 재방문 비율이 높을 것으로 예상하여, 재방문 비율을 70%로 가정했고, 신규 사용자 수를 30%로 가정했습니다.
+총 사용자 수와 MAU가 동일한 이유는 초기 사용자의 경우 재방문 비율이 높을 것으로 예상하여, 재방문 비율을 70%로 가정했고, 신규 사용자 수를 30%로 가정했다.
 
-- 재방문 비율을 높게 가정한 이유는 첫 3개월 내의 가입한 사용자이기 때문에 70% 이상의 사용자가 그 달에도 활동한다고 가정했습니다.
-- 초기 3개월, 사용자가 2만 명인 빠르게 성장하고 있는 서비스라고 가정하여 신규 사용자 수도 30% 비율로 가정했습니다.
+- 재방문 비율을 높게 가정한 이유는 첫 3개월 내의 가입한 사용자이기 때문에 70% 이상의 사용자가 그 달에도 활동한다고 가정했다.
+- 초기 3개월, 사용자가 2만 명인 빠르게 성장하고 있는 서비스라고 가정하여 신규 사용자 수도 30% 비율로 가정했다.
 
 ### DAU (Daily Active Users) : 5,000명
 
 일반 유틸리티 앱: DAU/MAU 10~20%, 초고빈도 소셜 앱(인스타그램 등): 50~60%, 일상 기록 앱(매일 한 번씩 기록하는 습관 기반 서비스): 통상 20~30%
 
-뮤로는 그 순간의 음악을 기록하는 습관형 서비스지만 하루 종일 여러 번 들어오는 서비스는 아니므로, 일상 기록 앱 벤치마크의 중간값 25%를 적용합니다.
+뮤로는 그 순간의 음악을 기록하는 습관형 서비스지만 하루 종일 여러 번 들어오는 서비스는 아니므로, 일상 기록 앱 벤치마크의 중간값 25%를 적용했다.
 
 **DAU = MAU(20,000명) × 25% = 5,000명**
 
@@ -580,7 +592,7 @@ IDC 공간 임대 | 월 150만원 | 서울 기준
 
 사용자들의 주 이용 기능
 
-- 목업 html을 활용해서 직접 테스트해보았습니다.
+- 목업 html을 활용해서 직접 테스트 진행
     - 현재 듣고 있는 음악 기록(자물쇠 생성) : 45초
         - 로그인 → 자물쇠 만들기 → 사진 추가 → 음악 추가 → 기분 → 하고싶은 말 한마디 → 자물쇠 저장
     - 인기 음악/내 음악 기록 확인(지도에서 자물쇠 확인) : 20초
@@ -652,7 +664,7 @@ ACU × 피크 배수
 
 **온프레미스 서버**
 
-사업장 내부에 직접 설치하는 물리 서버
+- 사업장 내부에 직접 설치하는 물리 서버
 
 장점
 
@@ -670,7 +682,7 @@ ACU × 피크 배수
 
 **클라우드 서버**
 
-제3자 공급업체가 운영하는 가상 서버이다.
+- 제3자 공급업체가 운영하는 가상 서버
 
 장점
 
@@ -686,11 +698,11 @@ ACU × 피크 배수
 
 **최종 선택: 클라우드 서버**
 
-온프레미스 인프라의 가장 큰 부담은 초기 투자비용입니다. 
+- 온프레미스 인프라의 가장 큰 부담은 초기 투자비용이다.
 
 일반적인 비용 예시 (추정치)
 
-- 주의: 아래는 업계 평균을 기반으로 한 추정치이며 실제는 기업마다 다를 수 있습니다.
+- 주의: 아래는 업계 평균을 기반으로 한 추정치이며 실제는 기업마다 다를 수 있다.
 
 [클라우드 월 500만 원 사용 기업의 온프레미스 전환 시]
 
@@ -702,32 +714,30 @@ ACU × 피크 배수
 | **전담 인력 2명** | 월 600만원 | 연봉 3,600만원 기준 |
 | **유지보수** | 월 50만원 |  |
 
-서버 1대 기준으로, 동일 가격대(500만원) 기준 AWS EC2 가격을 비교해 계산해보았습니다. 
+서버 1대 기준으로, 동일 가격대(500만원) 기준 AWS EC2 가격을 비교해 계산해보았다. 
 
 - m7i.xlarge (4vCPU, 16 GiB 메모리)
 - 인스턴스 스펙을 직접 비교하여 결정했습니다. + EBS gp3 추가
-- 계산을 해보면 EC2 한대당 약 30만원이 나옵니다.
-- 하지만 클라우드 서버는 “대여”를 한다는 조건이고 온프레미스 서버는 회사가 “소유”하여 자산으로 책정된다는 점이 다릅니다.
+- 계산을 해보면 EC2 한대당 약 30만원이 나온다.
+- 하지만 클라우드 서버는 “대여”를 한다는 조건이고 온프레미스 서버는 회사가 “소유”하여 자산으로 책정된다는 점이 다르다.
 
 저렴한 장비를 구매한다고 하더라도 자본금이 100만원인 스타트업의 특성상 온프레미스 서버는 초기 비용을 감당할 수 없고, 6명의 팀원 중 관리하기 위한 전문 인력도 없을 뿐더러 추가로 인력을 뽑을 비용이 부족하다. 클라우드 서버의 낮은 초기 비용과 간편한 유지보수 및 편리한 확장성이 우리의 서비스에 더 적합한 선택지라고 판단했다. 
 
 클라우드 사용 시 예상 인프라 비용은 6번 항목에서 다루었다.
 
-참고 자료 :
+ 참고 자료 : https://www.speedykorea.com/blog/moving-from-cloud-to-onpremises
 
- https://www.speedykorea.com/blog/moving-from-cloud-to-onpremises
+참고 자료 : https://wikidocs.net/341014
 
-https://wikidocs.net/341014
-
-https://www.dell.com/ko-kr/shop/%EC%84%9C%EB%B2%84-%EC%8A%A4%ED%86%A0%EB%A6%AC%EC%A7%80-%EB%B0%8F-%EB%84%A4%ED%8A%B8%EC%9B%8C%ED%82%B9/poweredge-t160-%ED%83%80%EC%9B%8C-%EC%84%9C%EB%B2%84/spd/poweredge-t160/pet16010a
+참고 자료 : https://www.dell.com/ko-kr/shop/%EC%84%9C%EB%B2%84-%EC%8A%A4%ED%86%A0%EB%A6%AC%EC%A7%80-%EB%B0%8F-%EB%84%A4%ED%8A%B8%EC%9B%8C%ED%82%B9/poweredge-t160-%ED%83%80%EC%9B%8C-%EC%84%9C%EB%B2%84/spd/poweredge-t160/pet16010a
 
 ### 3.2. CSP 비교
 
-2025년 기준 세계 IaaS 시장 상위 3개 기업을 비교 분석했습니다. 더 많은 기업을 비교할 수 있겠지만, 빠르게 작은 서비스를 출시 해야하는 스타트업의 관점에서 시간이 가장 중요한 요소 중 하나이기 때문에 가용성, 보안성, 확장성 등이 이미 검증된 상위 기업만 비교 후 선택했습니다. 
+2025년 기준 세계 IaaS 시장 상위 3개 기업을 비교 분석했다. 더 많은 기업을 비교할 수 있겠지만, 빠르게 작은 서비스를 출시 해야하는 스타트업의 관점에서 시간이 가장 중요한 요소 중 하나이기 때문에 가용성, 보안성, 확장성 등이 이미 검증된 상위 기업만 비교 후 선택했다. 
 
 - 참고자료 : https://www.sphericalinsights.com/ko/blogs/top-50-companies-in-infrastructure-as-a-service-iaas-market-in-the-world-in-2025-market-research-report-2024-2035
 
-국내 주 CSP(Naver Cloud, NHN Cloud, kt Cloud)를 고려하지 않은 이유는 감사 로그의 포괄성, 비용 모니터링의 준실시간성 및 이상탐지, 다계층 자동 보안 이벤트 모니터링과 같은 보안 및 모니터링 관련 서비스에 대해 AWS와 비교하여 가시성 및 추적성에서 떨어지는 면을 보여 제외했습니다. 
+국내 주 CSP(Naver Cloud, NHN Cloud, kt Cloud)를 고려하지 않은 이유는 감사 로그의 포괄성, 비용 모니터링의 준실시간성 및 이상탐지, 다계층 자동 보안 이벤트 모니터링과 같은 보안 및 모니터링 관련 서비스에 대해 AWS와 비교하여 가시성 및 추적성에서 떨어지는 면을 보여 제외했다. 
 
 - 참고자료 : ACK 2025 학술발표대회 논문집 (32권 2호), AWS와 국내 CSP의 서비스 비교를 통한 국내 CSP 침해대응 가시성 및 추적성 분석
 
@@ -791,40 +801,47 @@ https://www.dell.com/ko-kr/shop/%EC%84%9C%EB%B2%84-%EC%8A%A4%ED%86%A0%EB%A6%AC%E
 
 ### 비용적인 측면에서 뭐가 더 우위인지 확인해보자
 
-같은 스펙으로 한달동안의 비용을 계산해보았다.
+- 같은 스펙으로 한달동안의 비용을 계산해보았다.
+1. 고성능 인스턴스의 경우
+    - AWS m7i.xlarge: 272,786원
+    - GCP n2-standard-4 : 219,670원
+    - Azure D4s v5 : 259,797원
+2. 일반적인 인스턴스의 경우
+    - AWS EC2 t3.medium (2vCPU, 4GB RAM) → 약 $30.37/월
+    - Azure B2s (2vCPU, 4GB RAM) → 약 $31/월
+    - GCP e2-medium (2vCPU, 4GP RAM) → 약 $29/월
 
-AWS m7i.xlarge: 272,786원
+### 버스터블이 가능한 인스턴스를 선택한 이유(e2 시리즈, t 시리즈)
 
-GCP n2-standard-4 : 219,670원
+- 우리 서비스는 평균 트래픽이 낮고 짧은 스파이크가 많은 서비스이다. e2.medium은 지속 cpu 성능을 제공하는 VM이고, 순간적인 부하에서는 CPU 버스팅 기능을 무료로 제공해 VM에서 원래 할당된 것보다 많은 CPU를 제공할 수도 있다.
+- e2-medium 버스팅 시간 120초, 우리 서비스 핵심기능 사용시간 80초
+- T시리즈는 크레딧 소모, CPU 크레딧을 전부 소모하면 비용 발생
+- 그래서 평상시에도 낮은 비용에 짧은 스파이크에 대응할 수 있는 e2로 결정하게 되었다.
 
-Azure D4s v5 : 259,797원
+참고 자료 : https://www.ncloud.com/charge/price/ko
 
-AWS EC2 t3.medium (2vCPU, 4GB RAM) → 약 $30.37/월
+참고 자료 : https://www.nhncloud.com/kr/pricing/calculator?c=compute&s=instance
 
-Azure B2s (2vCPU, 4GB RAM) → 약 $31/월
+참고 자료 : https://cloud.kt.com/product/productDetail?prodId=P000000005
 
-GCP e2-medium (2vCPU, 4GP RAM) → 약 $29/월
+참고 자료 : https://cloud.google.com/products/compute/pricing/general-purpose?hl=ko
 
-https://www.ncloud.com/charge/price/ko
+참고 자료 : https://azure.microsoft.com/ko-kr/pricing/details/virtual-machines/linux/
 
-https://www.nhncloud.com/kr/pricing/calculator?c=compute&s=instance
+참고 자료 : https://aws.amazon.com/ec2/pricing/on-demand/
 
-https://cloud.kt.com/product/productDetail?prodId=P000000005
+참고 자료 : https://www.quora.com/What-are-the-different-types-of-instances 
 
-https://cloud.google.com/products/compute/pricing/general-purpose?hl=ko
+참고 자료 : https://docs.cloud.google.com/compute/docs/general-purpose-machines?hl=ko#e2-shared-core
 
-https://azure.microsoft.com/ko-kr/pricing/details/virtual-machines/linux/
+참고 자료 : https://docs.cloud.google.com/architecture?hl=ko&category=aiandmachinelearning
 
-https://aws.amazon.com/ec2/pricing/on-demand/
+참고 자료 : https://aws.amazon.com/ko/architecture/compute-hpc/
+
+참고 자료 : https://www.ncloud.com/intro/architecture?page=1
 
 - 그렇다면 비용적으로 가장 우수한건
     - GCP → Azure → AWS
-
-https://docs.cloud.google.com/architecture?hl=ko&category=aiandmachinelearning
-
-https://aws.amazon.com/ko/architecture/compute-hpc/
-
-https://www.ncloud.com/intro/architecture?page=1
 
 **최종 선택: Google Cloud Platform(GCP)**
 
@@ -832,9 +849,7 @@ https://www.ncloud.com/intro/architecture?page=1
 - v3 기준 총 사용자 수 2만명에 비례해 인스턴스 비용이 매우 커질것을 우려하여 GCP를 사용하기로 결정했다.
 - 나중에 300달러를 다 사용했다고 가정하면 AWS MGN을 사용해서 AWS로 마이그레이션 또한 가능하다.
 
-https://www.youtube.com/watch?v=oZOH9luR5rI&t=1s
-
-### 인스턴스 스펙 정하기
+참고 자료 : https://www.youtube.com/watch?v=oZOH9luR5rI&t=1s
 
 ### 운영체제
 
@@ -863,16 +878,14 @@ https://www.youtube.com/watch?v=oZOH9luR5rI&t=1s
         - 안정적인 변경 정책
     - 단점
         - 비용 발생, 시간당 0.0144, 한달에 21달러 사용
-    
 
-https://cloud.google.com/compute/disks-image-pricing?hl=ko
+참고 자료 : https://cloud.google.com/compute/disks-image-pricing?hl=ko
 
-https://docs.cloud.google.com/compute/docs/images/premium/rhel-faq?hl=ko
+참고 자료 : https://docs.cloud.google.com/compute/docs/images/premium/rhel-faq?hl=ko
 
-https://idea9329.tistory.com/504
+참고 자료 : https://idea9329.tistory.com/504
 
-- 운영체제들의 장단점을 비교 했을때 비용이 들지 않으며, 장애 복구가 비교적 쉬운
-    - ubuntu를 선택했습니다.
+- 운영체제들의 장단점을 비교 했을때 비용이 들지 않으며, 장애 복구가 비교적 쉬운 Ubuntu를 선택했다.
 
 ### VM 스펙 정하기
 
@@ -894,25 +907,17 @@ https://idea9329.tistory.com/504
         - 하지만 Cloud SQL를 사용하면 이런 운영 업무들의 상당 부분을 GCP가 관리형 서비스로 대신 처리한다.
     - 초기 프로젝트에는 개발 속도에 임팩트가 더 중요하다.
         - 트래픽이 늘게 되어 프론트엔드, 백엔드 서버를 여러 대로 늘려야 하는 상황에서 특정 VM 안에서 실행되는 DB 컨테이너는 해당 서버에 종속되고, 단일 장애 지점이 된다.
-        - **어 그럼 데이터베이스 VM 더 늘리면 되는거 아닌가요?**
-        - 백엔드 서버처럼 VM를 추가한다고 해서 데이터베이스는 확장 되지 않는다.
-        - 두 개의 DB를 동일하게 유지하려면
-            - Primary-Replica 복제
-            - 백업 검증
-            - 읽기 요청 분산 등등 정합성을 위해 설정해야할 것이 너무너무 많다.
-            - 이 방식은 운영의 복잡도를 증가시키는 트리거가 될 수 있다.
+        - **데이터베이스 VM 더 늘리면 되는거 아닌가?**
+            - 백엔드 서버처럼 VM를 추가한다고 해서 데이터베이스는 확장 되지 않는다.
+            - 두 개의 DB를 동일하게 유지하려면
+                - Primary-Replica 복제
+                - 백업 검증
+                - 읽기 요청 분산 등등 정합성을 위해 설정해야할 것이 너무 많다.
+                - 이 방식은 운영의 복잡도를 증가시키는 트리거가 될 수 있다.
 - 단점 :
     - 각각의 서버를 관리해야 하므로 시스템 관리가 복잡하다.
 
-```yaml
-비용과 관리 부담 Trade-OFF
-
-관리 부담이 더 문제임
-우리는 3달정도 진행되는 개인적으로 짧으면 짧다고 생각되는 프로젝트인데, 
-개발만 2개월이 안되는 시간을 진행하는데 운영부담을 더 늘릴 이유가 없다.
-심지어 DB를 직접 설치 운영하는건 해본적이 없는 사람들이다.
-일단 안정적인 배포를 가져간다음 별도 VM내부의 DB로 마이그레이션 하는 방법이 더 좋다고 생각한다.
-```
+→ 일단 안정적인 배포를 가져간다음 별도 VM내부의 DB로 마이그레이션 하는 방법이 더 좋다고 생각한다.
 
 ## 4. 배포 빈도
 
@@ -949,9 +954,25 @@ DORA 팀의 Accelerate State of DevOps 2021 보고서에 따르면 아래의 벤
 
 ## 5. 장애 허용 수준
 
-장애 허용 수준을 산정하기 위해 사용자 관점과 
+장애 허용 수준을 산정하기 위해 사용자 관점과 우리의 스타트업 관점에서 각 질문을 통해 우리 서비스의 중요도를체크했다.
 
-사용자의 관점에서
+사용자의 관점
+
+- 서비스 중단 시에 사용자의 생명, 안전, 재산에 즉각적이고 직접적인 피해를 주는가?
+- 국가 안보와 기반시설 운영에 치명적 영향을 줄 수 있는가?
+- 사용자의 생명, 안전, 재산 등에 간접적, 잠재적 피해 발생이 우려되는가?
+- 사용자가 생활에 필수적인 서비스를 이용하지 못해, 사회적, 경제적 활동에 큰 불편을 초래하는가?
+
+스타트업 관점
+
+- 재난, 재해 발생 시에도 중단없이 운영되어야 할 서비스인가?
+- 재난, 재해 발생 시에 빠른 시간 내(12시간 이내)에 복구가 필요한 서비스인가?
+- 장애 발생 시, 브랜드 신뢰도에 치명적인가?
+- 장애 발생 시, 즉각적 매출 손실 및 법적 제재가 있는가?
+
+참고 자료 :
+
+[행정기관 및 공공기관 정보시스템 안정성 고시(행정안전부 고시 제2026-23호).pdf](attachment:4019c764-842d-4839-b5f1-c69e71711486:%E1%84%92%E1%85%A2%E1%86%BC%E1%84%8C%E1%85%A5%E1%86%BC%E1%84%80%E1%85%B5%E1%84%80%E1%85%AA%E1%86%AB_%E1%84%86%E1%85%B5%E1%86%BE_%E1%84%80%E1%85%A9%E1%86%BC%E1%84%80%E1%85%A9%E1%86%BC%E1%84%80%E1%85%B5%E1%84%80%E1%85%AA%E1%86%AB_%E1%84%8C%E1%85%A5%E1%86%BC%E1%84%87%E1%85%A9%E1%84%89%E1%85%B5%E1%84%89%E1%85%B3%E1%84%90%E1%85%A6%E1%86%B7_%E1%84%8B%E1%85%A1%E1%86%AB%E1%84%8C%E1%85%A5%E1%86%BC%E1%84%89%E1%85%A5%E1%86%BC_%E1%84%80%E1%85%A9%E1%84%89%E1%85%B5(%E1%84%92%E1%85%A2%E1%86%BC%E1%84%8C%E1%85%A5%E1%86%BC%E1%84%8B%E1%85%A1%E1%86%AB%E1%84%8C%E1%85%A5%E1%86%AB%E1%84%87%E1%85%AE_%E1%84%80%E1%85%A9%E1%84%89%E1%85%B5_%E1%84%8C%E1%85%A62026-23%E1%84%92%E1%85%A9).pdf).pdf)
 
 ## 6. 예상 인프라 비용
 
