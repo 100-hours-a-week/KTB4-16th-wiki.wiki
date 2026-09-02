@@ -10,7 +10,6 @@
 - [[클라우드 위키|Cloud-Wiki]]
 <summary>클라우드 위키</summary>
   - [[비전|Vision]]
-</details>
 - [[AI 위키|AI-Wiki]]
 </details>
 <details>
