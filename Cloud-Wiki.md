@@ -238,233 +238,62 @@ IDC 공간 임대 | 월 150만원 | 서울 기준
 유지보수 | 월 50만원 |  
 
 
-<h3>비용적인 측면에서 뭐가 더 우위인지 확인해보자</h3>
 <ul>
-<li>같은 스펙으로 한달동안의 비용을 계산해보았다.</li>
+<li>참고자료 : <a href="https://www.boannews.com/news/articleView.html?idxno=139937">https://www.boannews.com/news/articleView.html?idxno=139937</a></li>
+<li>참고자료 : <a href="https://www.speedykorea.com/blog/server-redundancy-availability-sla-difference">https://www.speedykorea.com/blog/server-redundancy-availability-sla-difference</a></li>
 </ul>
-<ol>
-<li>고성능 인스턴스의 경우
-<ul>
-<li>AWS m7i.xlarge: 272,786원</li>
-<li>GCP n2-standard-4 : 219,670원</li>
-<li>Azure D4s v5 : 259,797원</li>
-</ul>
-</li>
-<li>일반적인 인스턴스의 경우
-<ul>
-<li>AWS EC2 t3.medium (2vCPU, 4GB RAM) → 약 $30.37/월</li>
-<li>Azure B2s (2vCPU, 4GB RAM) → 약 $31/월</li>
-<li>GCP e2-medium (2vCPU, 4GP RAM) → 약 $29/월</li>
-</ul>
-</li>
-</ol>
-<h3>버스터블이 가능한 인스턴스를 선택한 이유(e2 시리즈, t 시리즈)</h3>
-<ul>
-<li>우리 서비스는 평균 트래픽이 낮고 짧은 스파이크가 많은 서비스이다. e2.medium은 지속 cpu 성능을 제공하는 VM이고, 순간적인 부하에서는 CPU 버스팅 기능을 무료로 제공해 VM에서 원래 할당된 것보다 많은 CPU를 제공할 수도 있다.</li>
-<li>e2-medium 버스팅 시간 120초, 우리 서비스 핵심기능 사용시간 80초</li>
-<li>T시리즈는 크레딧 소모, CPU 크레딧을 전부 소모하면 비용 발생</li>
-<li>그래서 평상시에도 낮은 비용에 짧은 스파이크에 대응할 수 있는 e2로 결정하게 되었다.</li>
-</ul>
-<p>참고 자료 : <a href="https://www.ncloud.com/charge/price/ko">https://www.ncloud.com/charge/price/ko</a></p>
-<p>참고 자료 : <a href="https://www.nhncloud.com/kr/pricing/calculator?c=compute&amp;s=instance">https://www.nhncloud.com/kr/pricing/calculator?c=compute&amp;s=instance</a></p>
-<p>참고 자료 : <a href="https://cloud.kt.com/product/productDetail?prodId=P000000005">https://cloud.kt.com/product/productDetail?prodId=P000000005</a></p>
-<p>참고 자료 : <a href="https://cloud.google.com/products/compute/pricing/general-purpose?hl=ko">https://cloud.google.com/products/compute/pricing/general-purpose?hl=ko</a></p>
-<p>참고 자료 : <a href="https://azure.microsoft.com/ko-kr/pricing/details/virtual-machines/linux/">https://azure.microsoft.com/ko-kr/pricing/details/virtual-machines/linux/</a></p>
-<p>참고 자료 : <a href="https://aws.amazon.com/ec2/pricing/on-demand/">https://aws.amazon.com/ec2/pricing/on-demand/</a></p>
-<p>참고 자료 : <a href="https://www.quora.com/What-are-the-different-types-of-instances">https://www.quora.com/What-are-the-different-types-of-instances</a></p>
-<p>참고 자료 : <a href="https://docs.cloud.google.com/compute/docs/general-purpose-machines?hl=ko#e2-shared-core">https://docs.cloud.google.com/compute/docs/general-purpose-machines?hl=ko#e2-shared-core</a></p>
-<p>참고 자료 : <a href="https://docs.cloud.google.com/architecture?hl=ko&amp;category=aiandmachinelearning">https://docs.cloud.google.com/architecture?hl=ko&amp;category=aiandmachinelearning</a></p>
-<p>참고 자료 : <a href="https://aws.amazon.com/ko/architecture/compute-hpc/">https://aws.amazon.com/ko/architecture/compute-hpc/</a></p>
-<p>참고 자료 : <a href="https://www.ncloud.com/intro/architecture?page=1">https://www.ncloud.com/intro/architecture?page=1</a></p>
-<ul>
-<li>그렇다면 비용적으로 가장 우수한건
-<ul>
-<li>GCP → Azure → AWS</li>
-</ul>
-</li>
-</ul>
-<p><strong>최종 선택: Google Cloud Platform(GCP)</strong></p>
-<ul>
-<li>GCP 지원금 300$에 이점이 매우 크다.</li>
-<li>v3 기준 총 사용자 수 2만명에 비례해 인스턴스 비용이 매우 커질것을 우려하여 GCP를 사용하기로 결정했다.</li>
-<li>나중에 300달러를 다 사용했다고 가정하면 AWS MGN을 사용해서 AWS로 마이그레이션 또한 가능하다.</li>
-</ul>
-<p>참고 자료 : <a href="https://www.youtube.com/watch?v=oZOH9luR5rI&amp;t=1s">https://www.youtube.com/watch?v=oZOH9luR5rI&amp;t=1s</a></p>
-<h3>운영체제</h3>
-<ul>
-<li>CentOS
-<ul>
-<li>공식 지원 종료로 인한 극심한 보안 문제가 존재하기 때문에 제외</li>
-</ul>
-</li>
-<li>Rocky Linux
-<ul>
-<li>장점
-<ul>
-<li>장애 발생 시 보안 정책과 절차 기반 대응이 가능하다.</li>
-<li>설정 변경 빈도가 거의 동일하기 때문에 예측이 가능</li>
-<li>기본 10년 이상 보안 지원</li>
-</ul>
-</li>
-<li>단점
-<ul>
-<li>AI 드라이버 설치 설정이 복잡하다(Secure Boot 해제 필요)</li>
-<li>공식 지원이 적어 수동 설치가 필요하다</li>
-<li>Docker 기반 AI 환경에 일부 도구 호환 불가 또는 제한적</li>
-</ul>
-</li>
-</ul>
-</li>
-<li>Ubuntu
-<ul>
-<li>장점
-<ul>
-<li>자유롭고 최신 기술 반영이 빠르다</li>
-<li>AI 프레임 워크 최신 버전으로 지원, PyTorch 등등</li>
-<li>관련 자료가 커뮤니티 예제가 풍부하기 때문에 초보자도 검색을 통해 해결이 가능하다.</li>
-<li>장애 발생 시 자가 복구 기능</li>
-</ul>
-</li>
-<li>단점
-<ul>
-<li>설정 변경 빈도가 자주 바뀐다 (버전마다 차이가 크다)</li>
-</ul>
-</li>
-</ul>
-</li>
-<li>Red Hat
-<ul>
-<li>장점
-<ul>
-<li>기본 10년 수명주기 제공</li>
-<li>안정적인 변경 정책</li>
-</ul>
-</li>
-<li>단점
-<ul>
-<li>비용 발생, 시간당 0.0144, 한달에 21달러 사용</li>
-</ul>
-</li>
-</ul>
-</li>
-</ul>
-<p>참고 자료 : <a href="https://cloud.google.com/compute/disks-image-pricing?hl=ko">https://cloud.google.com/compute/disks-image-pricing?hl=ko</a></p>
-<p>참고 자료 : <a href="https://docs.cloud.google.com/compute/docs/images/premium/rhel-faq?hl=ko">https://docs.cloud.google.com/compute/docs/images/premium/rhel-faq?hl=ko</a></p>
-<p>참고 자료 : <a href="https://idea9329.tistory.com/504">https://idea9329.tistory.com/504</a></p>
-<ul>
-<li>운영체제들의 장단점을 비교 했을때 비용이 들지 않으며, 장애 복구가 비교적 쉬운 Ubuntu를 선택했다.</li>
-</ul>
-<h3>VM 스펙 정하기</h3>
-<ul>
-<li>우리 v1의 목표는 작은 비용과 운영 복잡도로 서비스를 빠르게 출시할 수 있는 환경을 만드는게 목적
-<ul>
-<li>v1에서의 서버 작업 기준 API 호출
-<ul>
-<li>인증, 권한 확인</li>
-<li>자물쇠 생성 및 조회</li>
-<li>외부 API 호출(날씨, 음악 등)</li>
-<li>DB 조회 결과 반환등</li>
-<li>우리 서비스는 v1 기준 API와 DB 요청 처리가 대부분이므로 고성능 연산보다 비용을 최적화해서 서빙할 수 있는 E2 계열의 standard 설정</li>
-<li>과도한 트래픽 방지를 위해 오토스케일링 고민</li>
-</ul>
-</li>
-</ul>
-</li>
-</ul>
-<h4>Cloud SQL</h4>
-<ul>
-<li>장점 :
-<ul>
-<li>관리 부담의 차이가 있다.
-<ul>
-<li>직접 설치한 RDB는 보안 패치, 백업 스케줄링, 장애 복구까지 전부 운영자가 직접 해야한다.</li>
-<li>하지만 Cloud SQL를 사용하면 이런 운영 업무들의 상당 부분을 GCP가 관리형 서비스로 대신 처리한다.</li>
-</ul>
-</li>
-<li>초기 프로젝트에는 개발 속도에 임팩트가 더 중요하다.
-<ul>
-<li>트래픽이 늘게 되어 프론트엔드, 백엔드 서버를 여러 대로 늘려야 하는 상황에서 특정 VM 안에서 실행되는 DB 컨테이너는 해당 서버에 종속되고, 단일 장애 지점이 된다.</li>
-<li><strong>데이터베이스 VM 더 늘리면 되는거 아닌가?</strong>
-<ul>
-<li>백엔드 서버처럼 VM를 추가한다고 해서 데이터베이스는 확장 되지 않는다.</li>
-<li>두 개의 DB를 동일하게 유지하려면
-<ul>
-<li>Primary-Replica 복제</li>
-<li>백업 검증</li>
-<li>읽기 요청 분산 등등 정합성을 위해 설정해야할 것이 너무 많다.</li>
-<li>이 방식은 운영의 복잡도를 증가시키는 트리거가 될 수 있다.</li>
-</ul>
-</li>
-</ul>
-</li>
-</ul>
-</li>
-</ul>
-</li>
-<li>단점 :
-<ul>
-<li>각각의 서버를 관리해야 하므로 시스템 관리가 복잡하다.</li>
-</ul>
-</li>
-</ul>
-<p>→ 일단 안정적인 배포를 가져간다음 별도 VM내부의 DB로 마이그레이션 하는 방법이 더 좋다고 생각한다.</p>
-<h2>4. 배포 빈도</h2>
-<p>DevOps 연구 및 평가(DORA)팀은 DevOps 성능을 측정하는 네 가지 메트릭을 확인했다. 두 가지 핵심 DevOps 영역으로 나뉜다.</p>
-<ul>
-<li>팀의 속도 : 배포 빈도 및 변경 소요 시간</li>
-<li>안정성 : 변경 실패율 및 서비스 복구 시간</li>
-<li>참고자료 : <a href="https://gitlab-docs.infograb.net/ee/user/analytics/dora_metrics.html">https://gitlab-docs.infograb.net/ee/user/analytics/dora_metrics.html</a></li>
-</ul>
-<p>서비스 초기 배포 상황이기 때문에 서비스가 안정화된 상태가 아니어서, 사용자 요구사항과 버그들이 끊임없이 발생할 것으로 보인다. 따라서 변경사항이 많을 것으로 보인다. 그러면 두 가지 선택지가 생긴다.</p>
-<ol>
-<li>배포 빈도를 줄이고 더 큰 규모의 변경을 단행한다</li>
-<li>배포 빈도를 높이고 변경 사항을 줄인다.</li>
-</ol>
-<p>일상 기록이 주기능인 우리의 서비스에서 초기 사용자 유치는 굉장히 중요한 부분이다. 따라서 버그 발생과 같이 사용자 이탈율을 높이는 요소는 빠르게 해결되어야 한다. 또한 주 고객층인 MZ 세대 세대의 소비자들은 감성적인 디자인의 장기적인 브랜드 신뢰 및 충성도를 구축하는 데 중요한 역할을 하기 때문에 빠르게 변화하는 트렌드에 맞춰 디자인적인 요소도 지속적으로 수정되어야 한다. (빠르게 서비스를 구축해야 하고, 디자이너가 없는 스타트업의 상황이기 때문에 디자인 수정이 잦을 것으로 보인다)</p>
-<p>따라서 2. 배포 빈도를 높이고 변경 사항을 줄이는 것의 우리의 서비스 상황에 맞다고 판단했다.</p>
-<p>DORA 팀의 Accelerate State of DevOps 2021 보고서에 따르면 아래의 벤치마크를 찾을 수 있다.</p>
-<ul>
-<li>배포 빈도
-<ul>
-<li>엘리트 팀: 하루에 여러 번</li>
-<li>고성과 팀: 주 1회 ~ 월 1회</li>
-<li>중간성과 팀: 한 달에 한 번 ~ 6개월에 한 번</li>
-<li>저성과 팀: 6개월에 1회 미만</li>
-</ul>
-</li>
-<li>우리 팀의 최종 결정
-<ul>
-<li>배포 빈도 : 하루에 1~3번</li>
-</ul>
-</li>
-</ul>
-<p>6명의 적은 팀원인 상황이기 때문에 하루 3번 이상의 배포는 어렵지만, 배포를 담당하는 팀이 분리되어 있거나 결재 프로세스로 인해 다른 팀에 병목 현상이 발생하여 배포 프로세스가 지연되는 경우는 없을 것으로 보이기 때문에 하루 1~3번의 배포가 가능할 것으로 판단했다.</p>
-<ul>
-<li>참고자료 : <a href="https://axify.io/blog/deployment-frequency">https://axify.io/blog/deployment-frequency</a></li>
-<li>참고자료 : <a href="https://www.dbpia.co.kr/journal/articleDetail?nodeId=NODE12434450">https://www.dbpia.co.kr/journal/articleDetail?nodeId=NODE12434450</a></li>
-<li>참고자료 : <a href="https://services.google.com/fh/files/misc/state-of-devops-2021.pdf">https://services.google.com/fh/files/misc/state-of-devops-2021.pdf</a></li>
-</ul>
-<h2>5. 장애 허용 수준</h2>
-<p>장애 허용 수준을 산정하기 위해 사용자 관점과 우리의 스타트업 관점에서 각 질문을 통해 우리 서비스의 중요도를체크했다.</p>
+<p>가용성을 위해 구성 요소들을 이중화하는 것은 인프라 설계 시간과 인프라 비용이 많이 든다. 시간과 예산이 절대적으로 부족한 우리의 입장에서 어느정도의 가용성이 필요할 지를 측정하기 위해, 사용자 관점과 우리의 스타트업 관점에서 각 질문을 통해 우리 서비스의 중요도를 체크했다. (행정안전부의 정보시스템 안정성 체크 질문 참고)</p>
 <p>사용자의 관점</p>
 <ul>
-<li>서비스 중단 시에 사용자의 생명, 안전, 재산에 즉각적이고 직접적인 피해를 주는가?</li>
-<li>국가 안보와 기반시설 운영에 치명적 영향을 줄 수 있는가?</li>
-<li>사용자의 생명, 안전, 재산 등에 간접적, 잠재적 피해 발생이 우려되는가?</li>
-<li>사용자가 생활에 필수적인 서비스를 이용하지 못해, 사회적, 경제적 활동에 큰 불편을 초래하는가?</li>
+<li>서비스 중단 시에 사용자의 생명, 안전, 재산에 즉각적이고 직접적인 피해를 주는가?
+<ul>
+<li>전혀 아니다</li>
+</ul>
+</li>
+<li>사용자의 생명, 안전, 재산 등에 간접적, 잠재적 피해 발생이 우려되는가?
+<ul>
+<li>전혀 아니다</li>
+</ul>
+</li>
+<li>사용자가 생활에 필수적인 서비스를 이용하지 못해, 사회적, 경제적 활동에 큰 불편을 초래하는가?
+<ul>
+<li>전혀 아니다. 사용자가 불편함을 느낄 수는 있지만, 생활에 필수적인 서비스가 아닌 부가적인 서비스이기 때문에 사회적, 경제적 활동에 큰 불편을 초래하지 않는다.</li>
+</ul>
+</li>
+<li>대체할 수 있는 서비스가 존재하는가?
+<ul>
+<li>어느정도 그렇다. 불편함을 감수하고 SNS에 음악과 장소, 코멘트를 직접 태그하고 작성하여 업로드할 수 있다.</li>
+</ul>
+</li>
 </ul>
 <p>스타트업 관점</p>
 <ul>
-<li>재난, 재해 발생 시에도 중단없이 운영되어야 할 서비스인가?</li>
-<li>재난, 재해 발생 시에 빠른 시간 내(12시간 이내)에 복구가 필요한 서비스인가?</li>
-<li>장애 발생 시, 브랜드 신뢰도에 치명적인가?</li>
-<li>장애 발생 시, 즉각적 매출 손실 및 법적 제재가 있는가?</li>
+<li>재난, 재해 발생 시에도 중단없이 운영되어야 할 서비스인가?
+<ul>
+<li>아니다. 긴급 구조 및 보건 의료, 중요 행정, 금융 등의 서비스처럼 재난, 재해 발생 시에도 중단없이 운영되어야 하는 서비스가 아니기 때문이다.</li>
 </ul>
-<p>참고 자료 :</p>
+</li>
+<li>국가 안보와 기반시설 운영에 치명적 영향을 줄 수 있는가?
+<ul>
+<li>전혀 아니다.</li>
+</ul>
+</li>
+<li>장애 발생 시, 브랜드 신뢰도에 치명적인가?
+<ul>
+<li>그렇다. 기업에 대한 신뢰도 형성에 있어, 예기치 않은 문제에도 제품과 서비스의 일관된 공급이 ‘매우 중요하다’ 라고 답한 소비자가 57%인 설문 결과가 있다. 특히, 대부분의 사용자가 신규 사용자인 스타트업의 입장에서 브랜드 신뢰도가 쌓이기 전에 장애가 발생하여 서비스 공급이 중단되는 것은 치명적이라고 생각한다.</li>
+</ul>
+</li>
+<li>장애 발생 시, 경제적으로 큰 손실이나 법적 제재가 우려되는가?
+<ul>
+<li>아니다. 일상 기록 서비스이기 때문에 결제 시스템, 인증 서버, 핵심 인프라처럼 1분의 중단도 큰 손실로 이어지는 서비스가 아니다.</li>
+</ul>
+</li>
+</ul>
+<p>결론 : 브랜드의 신뢰도를 위해 일정 수준 이상의 가용성 보장은 필요하다. 하지만 일상 기록이라는 서비스의 특성상, 미션 크리티컬한 서비스들과 같이 높은 등급의 가용성이 필요하지 않다. 따라서 99.9% 가용성을 목표로 설계를 진행할 예정이다.</p>
+<p>참고자료 : <a href="https://www.pwc.com/kr/ko/insights/industry-focus/voice-of-the-consumer-survey.html">https://www.pwc.com/kr/ko/insights/industry-focus/voice-of-the-consumer-survey.html</a></p>
 <p><a href="attachment:4019c764-842d-4839-b5f1-c69e71711486:%E1%84%92%E1%85%A2%E1%86%BC%E1%84%8C%E1%85%A5%E1%86%BC%E1%84%80%E1%85%B5%E1%84%80%E1%85%AA%E1%86%AB_%E1%84%86%E1%85%B5%E1%86%BE_%E1%84%80%E1%85%A9%E1%86%BC%E1%84%80%E1%85%A9%E1%86%BC%E1%84%80%E1%85%B5%E1%84%80%E1%85%AA%E1%86%AB_%E1%84%8C%E1%85%A5%E1%86%BC%E1%84%87%E1%85%A9%E1%84%89%E1%85%B5%E1%84%89%E1%85%B3%E1%84%90%E1%85%A6%E1%86%B7_%E1%84%8B%E1%85%A1%E1%86%AB%E1%84%8C%E1%85%A5%E1%86%BC%E1%84%89%E1%85%A5%E1%86%BC_%E1%84%80%E1%85%A9%E1%84%89%E1%85%B5(%E1%84%92%E1%85%A2%E1%86%BC%E1%84%8C%E1%85%A5%E1%86%BC%E1%84%8B%E1%85%A1%E1%86%AB%E1%84%8C%E1%85%A5%E1%86%AB%E1%84%87%E1%85%AE_%E1%84%80%E1%85%A9%E1%84%89%E1%85%B5_%E1%84%8C%E1%85%A62026-23%E1%84%92%E1%85%A9).pdf">행정기관 및 공공기관 정보시스템 안정성 고시(행정안전부 고시 제2026-23호).pdf</a></p>
 <h2>6. 예상 인프라 비용</h2>
-<p><em>(내용 미정 - 추후 작성 예정)</em></p>
-<!-- notionvc: 62cd0908-273a-435b-b562-2aa335132ce8 --># [뮤로] 1차 설계
+<!-- notionvc: ecf1dd29-03ff-42ef-8d49-aba8abf424a5 --># [뮤로] 1차 설계
 
 '우리 서비스에 왜 필요한지, 우리 서비스에 어떻게 적용해야 할지'에 대해서 '서비스 기준'으로 설계를 진행했다.
 
@@ -954,26 +783,76 @@ DORA 팀의 Accelerate State of DevOps 2021 보고서에 따르면 아래의 벤
 
 ## 5. 장애 허용 수준
 
-장애 허용 수준을 산정하기 위해 사용자 관점과 우리의 스타트업 관점에서 각 질문을 통해 우리 서비스의 중요도를체크했다.
+장애 허용 수준을 책정하기 위해 가용성을 선정하려고 한다.
+
+가용성 등급별 허용 장애(다운타임) 시간을 표로 정리했다. 
+
+| 가용성 | 연간 다운타임 | 월간 다운타임 | 일간 다운타임 |
+| --- | --- | --- | --- |
+| **99.9% (쓰리 나인)** | 8시간 46분 | 43분 50초 | 1분 26초 |
+| **99.95%** | 4시간 23분 | 21분 55초 | 43초 |
+| **99.99% (포 나인)** | 52분 36초 | 4분 23초 | 8.6초 |
+| **99.999% (파이브 나인)** | 5분 16초 | 26초 | 0.86초 |
+- 가용성 99.9%에서 99.99%로 한 자릿수를 올리는 데 필요한 투자는, 99%에서 99.9%로 올리는 것보다 몇 배이상 커진다. 서버 이중화만으로는 99.99%에 도달할 수 없다.
+- 사용자의 요청은 DNS 조회 → 네트워크 → 로드 밸런서 → 서버 → 애플리케이션 → 데이터베이스 → 스토리지를 거친다. 이 중 하나라도 단일 장애점이 있으면, 서버를 아무리 이중화해도 전체 **가용성**은 올라가지 않는다.
+    - 2025년 10월, AWS US-EAST-1 리전에서 대규모 장애가 발생했을 때, 서버 자체는 이중화되어 있었지만 DNS 레코드 오류 하나로 15시간 넘게 서비스가 중단됐다.
+
+가용성 등급별로 어디까지 이중화해야 하는지를 정리했다.
+
+| 구성 요소 | 99.9% (Three Nine) | 99.99% (Four Nine) | 99.999% (Five Nine) |
+| --- | --- | --- | --- |
+| **서버** | Active-Standby (N+1) | Active-Active (N+1 이상) | Active-Active (2N) |
+| **네트워크** | 단일 경로 + 백업 회선 | 이중 경로 (듀얼 스위치) | 이중 경로 + 멀티 ISP |
+| **로드 밸런서** | 단일 + 수동 전환 | HA 쌍(Active-Standby) | Active-Active HA 쌍 |
+| **데이터베이스** | Primary + 수동 복제 | 동기 복제 + 자동 페일오버 | 멀티 마스터 + 지역 분산 |
+| **스토리지** | RAID + 정기 백업 | 이중 컨트롤러 + 이중 경로 | 지역 간 미러링 (2N) |
+| **DNS** | 단일 DNS 서비스 | 멀티 DNS (2개 이상 프로바이더) | Anycast DNS + 멀티 프로바이더 |
+| **데이터센터** | 단일 센터 (Tier II 이상) | 단일 센터 (Tier III 이상) | 이중 센터 (Tier IV) + DR |
+| **모니터링** | 기본 모니터링 | 실시간 모니터링 + 자동 알림 | AIOps + 예측적 장애 감지 |
+| **연간 투자 규모** | 기본 인프라 비용의 1.3~1.5배 | 기본의 2~3배 | 기본의 5~10배 이상 |
+- 참고자료 : https://www.boannews.com/news/articleView.html?idxno=139937
+- 참고자료 : https://www.speedykorea.com/blog/server-redundancy-availability-sla-difference
+
+가용성을 위해 구성 요소들을 이중화하는 것은 인프라 설계 시간과 인프라 비용이 많이 든다. 시간과 예산이 절대적으로 부족한 우리의 입장에서 어느정도의 가용성이 필요할 지를 측정하기 위해, 사용자 관점과 우리의 스타트업 관점에서 각 질문을 통해 우리 서비스의 중요도를 체크했다. (행정안전부의 정보시스템 안정성 체크 질문 참고)
 
 사용자의 관점
 
 - 서비스 중단 시에 사용자의 생명, 안전, 재산에 즉각적이고 직접적인 피해를 주는가?
-- 국가 안보와 기반시설 운영에 치명적 영향을 줄 수 있는가?
+    - 전혀 아니다
 - 사용자의 생명, 안전, 재산 등에 간접적, 잠재적 피해 발생이 우려되는가?
+    - 전혀 아니다
 - 사용자가 생활에 필수적인 서비스를 이용하지 못해, 사회적, 경제적 활동에 큰 불편을 초래하는가?
+    - 전혀 아니다. 사용자가 불편함을 느낄 수는 있지만, 생활에 필수적인 서비스가 아닌 부가적인 서비스이기 때문에 사회적, 경제적 활동에 큰 불편을 초래하지 않는다.
+- 대체할 수 있는 서비스가 존재하는가?
+    - 어느정도 그렇다. 불편함을 감수하고 SNS에 음악과 장소, 코멘트를 직접 태그하고 작성하여 업로드할 수 있다.
 
 스타트업 관점
 
 - 재난, 재해 발생 시에도 중단없이 운영되어야 할 서비스인가?
-- 재난, 재해 발생 시에 빠른 시간 내(12시간 이내)에 복구가 필요한 서비스인가?
+    - 아니다. 긴급 구조 및 보건 의료, 중요 행정, 금융 등의 서비스처럼 재난, 재해 발생 시에도 중단없이 운영되어야 하는 서비스가 아니기 때문이다.
+- 국가 안보와 기반시설 운영에 치명적 영향을 줄 수 있는가?
+    - 전혀 아니다.
 - 장애 발생 시, 브랜드 신뢰도에 치명적인가?
-- 장애 발생 시, 즉각적 매출 손실 및 법적 제재가 있는가?
+    - 그렇다. 기업에 대한 신뢰도 형성에 있어, 예기치 않은 문제에도 제품과 서비스의 일관된 공급이 ‘매우 중요하다’ 라고 답한 소비자가 57%인 설문 결과가 있다. 특히, 대부분의 사용자가 신규 사용자인 스타트업의 입장에서 브랜드 신뢰도가 쌓이기 전에 장애가 발생하여 서비스 공급이 중단되는 것은 치명적이라고 생각한다.
+- 장애 발생 시, 경제적으로 큰 손실이나 법적 제재가 우려되는가?
+    - 아니다. 일상 기록 서비스이기 때문에 결제 시스템, 인증 서버, 핵심 인프라처럼 1분의 중단도 큰 손실로 이어지는 서비스가 아니다.
 
-참고 자료 :
+결론 : 브랜드의 신뢰도를 위해 일정 수준 이상의 가용성 보장은 필요하다. 하지만 일상 기록이라는 서비스의 특성상, 미션 크리티컬한 서비스들과 같이 높은 등급의 가용성이 필요하지 않다. 따라서 99.9% 가용성을 목표로 설계를 진행할 예정이다.  
+
+참고자료 : https://www.pwc.com/kr/ko/insights/industry-focus/voice-of-the-consumer-survey.html
 
 [행정기관 및 공공기관 정보시스템 안정성 고시(행정안전부 고시 제2026-23호).pdf](attachment:4019c764-842d-4839-b5f1-c69e71711486:%E1%84%92%E1%85%A2%E1%86%BC%E1%84%8C%E1%85%A5%E1%86%BC%E1%84%80%E1%85%B5%E1%84%80%E1%85%AA%E1%86%AB_%E1%84%86%E1%85%B5%E1%86%BE_%E1%84%80%E1%85%A9%E1%86%BC%E1%84%80%E1%85%A9%E1%86%BC%E1%84%80%E1%85%B5%E1%84%80%E1%85%AA%E1%86%AB_%E1%84%8C%E1%85%A5%E1%86%BC%E1%84%87%E1%85%A9%E1%84%89%E1%85%B5%E1%84%89%E1%85%B3%E1%84%90%E1%85%A6%E1%86%B7_%E1%84%8B%E1%85%A1%E1%86%AB%E1%84%8C%E1%85%A5%E1%86%BC%E1%84%89%E1%85%A5%E1%86%BC_%E1%84%80%E1%85%A9%E1%84%89%E1%85%B5(%E1%84%92%E1%85%A2%E1%86%BC%E1%84%8C%E1%85%A5%E1%86%BC%E1%84%8B%E1%85%A1%E1%86%AB%E1%84%8C%E1%85%A5%E1%86%AB%E1%84%87%E1%85%AE_%E1%84%80%E1%85%A9%E1%84%89%E1%85%B5_%E1%84%8C%E1%85%A62026-23%E1%84%92%E1%85%A9).pdf).pdf)
 
 ## 6. 예상 인프라 비용
+- GCP를 사용하고, 인스턴스는 e2-medium, CloudSQL을 사용한다면 예상 한달 비용은
+- **e2-medium: 32.68$**
+- **db-g1-small : 42.03$**
+- **총 : 74.71$**
 
-*(내용 미정 - 추후 작성 예정)*
+### 처음부터 높은 스펙을 사용하면 안되는 이유
+
+- 처음부터 높은 스펙으로 시작하면 코드가 비효율적이거나 인프라 설계가 안좋은데도 서버 성능으로 커버가 되기도하고, 비용도 스펙이 올라간 만큼 추가된다. 우리 서비스의 목표인 작은 비용으로 서비스를 빠르게 출시한다는 뜻에 위배되기 때문에 최저스펙으로 잡아두고 스케일업을 한다던지 스케일 아웃을 한다던지 고민을 하는게 합리적이다.
+- 하지만 최저 스펙으로 시작하면 애플리케이션이 실제 서비스가 구동될때 CPU와 메모리를 얼마나 먹는지, 트래픽이 들어왔을때 어디서부터 문제가 생겼는지를 파악할 수 있다. 이렇게 문제를 미리 파악하게 된다면 운영환경에서 인스턴스를 구성을 시작할때 정확한 스펙을 산정할 수 있습니다.
+
+참고자료 : https://rafftechnologies.com/learn/guides/choosing-right-vm-size
+참고자료 : https://www.youtube.com/watch?v=QZ8PmZjF9vw
