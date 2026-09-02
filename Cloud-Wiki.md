@@ -559,5 +559,5 @@ DORA 팀의 Accelerate State of DevOps 2021 보고서에 따르면 아래의 벤
 - 처음부터 높은 스펙으로 시작하면 코드가 비효율적이거나 인프라 설계가 안좋은데도 서버 성능으로 커버가 되기도하고, 비용도 스펙이 올라간 만큼 추가된다. 우리 서비스의 목표인 작은 비용으로 서비스를 빠르게 출시한다는 뜻에 위배되기 때문에 최저스펙으로 잡아두고 스케일업을 한다던지 스케일 아웃을 한다던지 고민을 하는게 합리적이다.
 - 하지만 최저 스펙으로 시작하면 애플리케이션이 실제 서비스가 구동될때 CPU와 메모리를 얼마나 먹는지, 트래픽이 들어왔을때 어디서부터 문제가 생겼는지를 파악할 수 있다. 이렇게 문제를 미리 파악하게 된다면 운영환경에서 인스턴스를 구성을 시작할때 정확한 스펙을 산정할 수 있습니다.
 
-참고자료 : https://rafftechnologies.com/learn/guides/choosing-right-vm-size
-참고자료 : https://www.youtube.com/watch?v=QZ8PmZjF9vw
+- 참고자료 : https://rafftechnologies.com/learn/guides/choosing-right-vm-size
+- 참고자료 : https://www.youtube.com/watch?v=QZ8PmZjF9vw
