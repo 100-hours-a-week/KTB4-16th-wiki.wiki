@@ -13,7 +13,7 @@
 
 <summary>📖 클라우드 Wiki</summary>
 
-- [[클라우드 위키|Cloud-Wiki]]
+- [[1단계 - EC2 + Docker Compose 기반 초기 배포 설계 |Cloud-Wiki]]
 
 </details>
 <details>
