@@ -74,15 +74,15 @@ V3        버그 수정·안정화
 | 기능 | 엔드포인트 | 메서드 | 설명 | 사용하는 AI | 동기/비동기 |
 |---|---|---|---|---|---|
 | 기능1 | `/api/ai/context-recommend` | POST | 위치·날씨·시간·히스토리 기반 곡 추천 | LLM API + pgvector(기능4 재사용) + 재랭킹 | 동기 |
-| 기능1 | `/api/ai/playlist/save` | POST | 추천 결과를 Spotify/YouTube에 저장 | (모델 없음) | 동기 |
-| 기능2 | `/api/ai/reports/batch-generate` | POST | 월간 리포트 일괄 생성 | CLIP API + LLM API | 비동기 |
-| 기능3 | `/api/ai/photo-recommend` | POST | 사진 무드 분석 → 곡 추천 | CLIP API + LLM API | 동기 |
-| 기능4 | `/api/ai/embeddings/generate` | POST | 자물쇠 임베딩 생성·인덱싱 | CLIP API + 임베딩 API | 비동기 |
-| 기능5 | `/api/ai/memory-search` | POST | 자연어 기억 검색 | LLM API + pgvector | 동기 |
-| 기능6 | `/api/ai/balance/questions/generate` | POST | 취향 투표 문항 생성 | LLM API | 동기 |
-| 기능6 | `/api/ai/moderation/check` | POST | 채팅 메시지 유해성 판정 | 파인튜닝 분류 모델 | 동기 |
-| 기능6 | `/api/ai/moderation/feedback` | POST | 오탐·미탐 신고 접수 (V2 후속, 선택 구현) | (재학습 데이터 적재) | 동기 |
-| 공통 | `/api/ai/health` | GET | AI 서버 상태 확인 | — | 동기 |
+| 기능1 | `/api/playlist/save` | POST | 추천 결과를 Spotify/YouTube에 저장 | (모델 없음) | 동기 |
+| 기능2 | `/api/reports/batch-generate` | POST | 월간 리포트 일괄 생성 | CLIP API + LLM API | 비동기 |
+| 기능3 | `/api/photo-recommend` | POST | 사진 무드 분석 → 곡 추천 | CLIP API + LLM API | 동기 |
+| 기능4 | `/api/embeddings/generate` | POST | 자물쇠 임베딩 생성·인덱싱 | CLIP API + 임베딩 API | 비동기 |
+| 기능5 | `/api/memory-search` | POST | 자연어 기억 검색 | LLM API + pgvector | 동기 |
+| 기능6 | `/api/balance/questions/generate` | POST | 취향 투표 문항 생성 | LLM API | 동기 |
+| 기능6 | `/api/moderation/check` | POST | 채팅 메시지 유해성 판정 | 파인튜닝 분류 모델 | 동기 |
+| 기능6 | `/api/moderation/feedback` | POST | 오탐·미탐 신고 접수 (V2 후속, 선택 구현) | (재학습 데이터 적재) | 동기 |
+| 공통 | `/api/health` | GET | AI 서버 상태 확인 | — | 동기 |
 
 ### AI → BE 콜백 (AI 서버가 처리 완료 후 백엔드에 통보)
 
