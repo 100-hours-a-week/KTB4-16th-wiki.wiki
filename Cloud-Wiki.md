@@ -650,7 +650,8 @@ IDC 공간 임대 | 월 150만원 | 서울 기준
 </ul>
 <h4>IAM 및 Cloud Logging</h4>
 <ul>
-<li>Root 권한으로 팀원들이 공유하게 되면 아래와 같은 문제들이 생긴다
+<li>
+<p>Root 권한으로 팀원들이 공유하게 되면 아래와 같은 문제들이 생긴다</p>
 <ul>
 <li>Access Key Github 노출 = 계정 탈취</li>
 <li>무제한 적인 액세스를 제공하기 때문에 인간의 실수로 나오는 문제가 인프라 전체를 위협
@@ -661,7 +662,8 @@ IDC 공간 임대 | 월 150만원 | 서울 기준
 <li>위와 같은 문제 들로 인해 Root 계정으로 모든 팀원들이 사용하면 안된다</li>
 </ul>
 </li>
-<li>따라서 개발팀과 운영팀의 권한을 다르게 가져야한다. 예를 들면
+<li>
+<p>따라서 개발팀과 운영팀의 권한을 다르게 가져야한다. 예를 들면</p>
 <ul>
 <li>우리 서비스에서 자원 사용량은 정상인데 DB에 데이터 내용이 제대로 저장되지 않는 것과 같은 서버에 문제가 아닌 코드레벨에 문제가 생길 수 있음</li>
 <li>현재 인프라팀은 배포가 완료되었을때 문제가 생기면 개발팀에서 어떤 코드를 짰는지 인프라팀에서는 알기 어렵기 때문에 개발팀에서 해결해주어야 하는 문제들이 존재함</li>
@@ -669,25 +671,41 @@ IDC 공간 임대 | 월 150만원 | 서울 기준
 <li>단일 요청이 애플리케이션에서 다양한 서비스와 구성요소를 거치는 과정을 확인해야한다던지 등</li>
 </ul>
 </li>
-<li>그렇기에 개발팀에게 Cloud Logging에 접근할 수 있는 권한을 부여하여 개발팀이 배포가 완료된 후 개발 코드단에서 문제가 있는지 확인하고 확인되면 인프라팀에게 롤백을 요청한다던지와 같은 일을 해야함(책임 분리)</li>
-<li>그렇기에 Cloud Logging을 사용할 수 있는 최소권한의 IAM을 개발팀에게 부여하기로 결정함</li>
+<li>
+<p>그렇기에 개발팀에게 Cloud Logging에 접근할 수 있는 권한을 부여하여 개발팀이 배포가 완료된 후 개발 코드단에서 문제가 있는지 확인하고 확인되면 인프라팀에게 롤백을 요청한다던지와 같은 일을 해야함(책임 분리)</p>
+</li>
+<li>
+<p>그렇기에 Cloud Logging을 사용할 수 있는 최소권한의 IAM을 개발팀에게 부여하기로 결정함</p>
+</li>
+<li>
+<p>참고자료 : <a href="https://cloud.google.com/products/observability/pricing?hl=ko">https://cloud.google.com/products/observability/pricing?hl=ko</a></p>
+</li>
+<li>
+<p>참고자료 : <a href="https://blog.naver.com/classmethodkr/224095701043">https://blog.naver.com/classmethodkr/224095701043</a></p>
+</li>
+<li>
+<p>참고자료 : <a href="https://cloud.google.com/discover/what-is-application-monitoring?hl=ko">https://cloud.google.com/discover/what-is-application-monitoring?hl=ko</a></p>
+</li>
+<li>
+<p>참고자료 : <a href="https://whoamixzerone.tistory.com/79">https://whoamixzerone.tistory.com/79</a></p>
+</li>
+<li>
+<p>참고자료 : <a href="https://aws.amazon.com/ko/what-is/unit-testing/">https://aws.amazon.com/ko/what-is/unit-testing/</a></p>
+</li>
+<li>
+<p>참고자료 : <a href="https://www.youtube.com/watch?v=pDg7qxQMNFo&amp;t=94s">https://www.youtube.com/watch?v=pDg7qxQMNFo&amp;t=94s</a></p>
+</li>
 </ul>
-<p><a href="https://cloud.google.com/products/observability/pricing?hl=ko">https://cloud.google.com/products/observability/pricing?hl=ko</a></p>
-<p><a href="https://blog.naver.com/classmethodkr/224095701043">https://blog.naver.com/classmethodkr/224095701043</a></p>
-<p><a href="https://cloud.google.com/discover/what-is-application-monitoring?hl=ko">https://cloud.google.com/discover/what-is-application-monitoring?hl=ko</a></p>
-<p><a href="https://whoamixzerone.tistory.com/79">https://whoamixzerone.tistory.com/79</a></p>
-<p><a href="https://aws.amazon.com/ko/what-is/unit-testing/">https://aws.amazon.com/ko/what-is/unit-testing/</a></p>
-<p><a href="https://www.youtube.com/watch?v=pDg7qxQMNFo&amp;t=94s">https://www.youtube.com/watch?v=pDg7qxQMNFo&amp;t=94s</a></p>
 <h2>4.  현재 구조의 한계</h2>
 <ul>
 <li>VM 1대에 여러 컨테이너 존재로 인한 단일 장애점
 <ul>
-<li>현재 수준에서는 e2-medium 한 대로 충분하지만, 이 VM에 장애가 나면 Frontend, Backend, AI Server가 한꺼번에 멈춘다. 트래픽이 늘어 여러 대로 나눠야 하는 시점이 오면, Docker Compose만으로는 여러 VM에 흩어진 컨테이너의 배치·장애 복구를 자동화하기 어렵다. 이 시점에 GKE(Google Kubernetes Engine)나 Cloud Run 같은 오케스트레이션 서비스로의 전환이 필요해 보인다.</li>
+<li>현재 수준에서는 e2-medium 한 대로 충분하지만, 이 VM에 장애가 나면 Frontend, Backend, AI Server가 한꺼번에 멈춘다. 트래픽이 늘어 여러 대로 나눠야 하는 시점이 오면, Docker Compose만으로는 여러 VM에 흩어진 컨테이너의 배치·장애 복구를 자동화하기 어려워 보인다. 이 시점에 GKE(Google Kubernetes Engine)나 Cloud Run 같은 오케스트레이션 서비스로의 전환이 필요해 보인다.</li>
 </ul>
 </li>
 <li>로드 밸런서의 부재
 <ul>
-<li>지금은 비용 때문에 Cloud Load Balancing 없이 VM 외부 IP를 직접 노출하고 있는데, VM을 2대 이상으로 늘리는 순간 트래픽을 여러 VM에 분산할 방법이 없다. 확장이 필요해지는 시점에 Cloud Load Balancing 도입이 필요하다.</li>
+<li>지금은 비용 때문에 Cloud Load Balancing 없이 VM 외부 IP를 직접 노출하고 있는데, VM을 2대 이상으로 늘리는 순간 트래픽을 여러 VM에 분산할 방법이 필요하다. 확장이 필요해지는 시점에 Cloud Load Balancing 도입이 필요하다.</li>
 </ul>
 </li>
 <li>Secret 변경 시 수동 재배포 필요
@@ -697,11 +715,14 @@ IDC 공간 임대 | 월 150만원 | 서울 기준
 </li>
 <li>무중단 배포 불가
 <ul>
-<li>Docker Compose는 롤링 업데이트나 blue-green 배포를 기본 지원하지 않아, 컨테이너를 재시작하는 짧은 순간 요청이 실패할 수 있다. 특히 Frontend는 하루 1~3회로 배포가 잦아, 배포 시점에 접속한 사용자가 순간적인 오류를 겪을 가능성이 있다.</li>
+<li>Docker Compose는 롤링 업데이트나 blue-green 배포를 기본 지원하지 않아, 컨테이너를 재시작하는 짧은 순간 요청이 실패할 수 있다. 특히 Frontend는 하루 1~3회로 배포가 잦아, 배포 시점에 접속한 사용자가 순간적인 오류를 겪을 가능성이 있다. 하지만 Nginx 와 연동하여 블루-그린(Blue-Green) 전략으로 무중단 배포를 구현할 수 있다.</li>
 </ul>
 </li>
+<li>참고자료 : <a href="https://medium.com/google-cloud/cloud-run-hot-reload-your-secret-manager-secrets-ff2c502df666">https://medium.com/google-cloud/cloud-run-hot-reload-your-secret-manager-secrets-ff2c502df666</a></li>
+<li>참고자료 : <a href="https://jay-ji.tistory.com/99">https://jay-ji.tistory.com/99</a></li>
+<li>참고자료 : <a href="https://dongker.tistory.com/entry/DevOps-Nginx-Docker-Compose%EB%A1%9C-%EA%B5%AC%ED%98%84%ED%95%9C-Blue-Green-%EB%B0%B0%ED%8F%AC-%EC%A0%84%EB%9E%B5">https://dongker.tistory.com/entry/DevOps-Nginx-Docker-Compose로-구현한-Blue-Green-배포-전략</a></li>
 </ul>
-<!-- notionvc: 6da05a9a-4143-4535-84b1-c8d8f9ba0f42 --># [뮤로] 1차 설계
+<!-- notionvc: 3820338d-0214-4a6d-a7fc-ceeb125c792f --># [뮤로] 1차 설계
 
 '우리 서비스에 왜 필요한지, 우리 서비스에 어떻게 적용해야 할지'에 대해서 '서비스 기준'으로 설계를 진행했다.
 
@@ -1530,25 +1551,23 @@ DORA 팀의 Accelerate State of DevOps 2021 보고서에 따르면 아래의 벤
 - 그렇기에 개발팀에게 Cloud Logging에 접근할 수 있는 권한을 부여하여 개발팀이 배포가 완료된 후 개발 코드단에서 문제가 있는지 확인하고 확인되면 인프라팀에게 롤백을 요청한다던지와 같은 일을 해야함(책임 분리)
 - 그렇기에 Cloud Logging을 사용할 수 있는 최소권한의 IAM을 개발팀에게 부여하기로 결정함
 
-https://cloud.google.com/products/observability/pricing?hl=ko
-
-https://blog.naver.com/classmethodkr/224095701043
-
-https://cloud.google.com/discover/what-is-application-monitoring?hl=ko
-
-https://whoamixzerone.tistory.com/79
-
-https://aws.amazon.com/ko/what-is/unit-testing/
-
-https://www.youtube.com/watch?v=pDg7qxQMNFo&t=94s
+- 참고자료 : https://cloud.google.com/products/observability/pricing?hl=ko
+- 참고자료 : https://blog.naver.com/classmethodkr/224095701043
+- 참고자료 : https://cloud.google.com/discover/what-is-application-monitoring?hl=ko
+- 참고자료 : https://whoamixzerone.tistory.com/79
+- 참고자료 : https://aws.amazon.com/ko/what-is/unit-testing/
+- 참고자료 : https://www.youtube.com/watch?v=pDg7qxQMNFo&t=94s
 
 ## 4.  현재 구조의 한계
 
 - VM 1대에 여러 컨테이너 존재로 인한 단일 장애점
-    - 현재 수준에서는 e2-medium 한 대로 충분하지만, 이 VM에 장애가 나면 Frontend, Backend, AI Server가 한꺼번에 멈춘다. 트래픽이 늘어 여러 대로 나눠야 하는 시점이 오면, Docker Compose만으로는 여러 VM에 흩어진 컨테이너의 배치·장애 복구를 자동화하기 어렵다. 이 시점에 GKE(Google Kubernetes Engine)나 Cloud Run 같은 오케스트레이션 서비스로의 전환이 필요해 보인다.
+    - 현재 수준에서는 e2-medium 한 대로 충분하지만, 이 VM에 장애가 나면 Frontend, Backend, AI Server가 한꺼번에 멈춘다. 트래픽이 늘어 여러 대로 나눠야 하는 시점이 오면, Docker Compose만으로는 여러 VM에 흩어진 컨테이너의 배치·장애 복구를 자동화하기 어려워 보인다. 이 시점에 GKE(Google Kubernetes Engine)나 Cloud Run 같은 오케스트레이션 서비스로의 전환이 필요해 보인다.
 - 로드 밸런서의 부재
-    - 지금은 비용 때문에 Cloud Load Balancing 없이 VM 외부 IP를 직접 노출하고 있는데, VM을 2대 이상으로 늘리는 순간 트래픽을 여러 VM에 분산할 방법이 없다. 확장이 필요해지는 시점에 Cloud Load Balancing 도입이 필요하다.
+    - 지금은 비용 때문에 Cloud Load Balancing 없이 VM 외부 IP를 직접 노출하고 있는데, VM을 2대 이상으로 늘리는 순간 트래픽을 여러 VM에 분산할 방법이 필요하다. 확장이 필요해지는 시점에 Cloud Load Balancing 도입이 필요하다.
 - Secret 변경 시 수동 재배포 필요
     - Secret Manager에서 배포 시점에만 값을 조회해 주입하는 방식이라, 이미 떠 있는 컨테이너는 시크릿이 바뀌어도 자동으로 반영되지 않는다. 시크릿을 교체하려면 컨테이너를 재시작하는 별도 배포가 필요하다.
 - 무중단 배포 불가
-    - Docker Compose는 롤링 업데이트나 blue-green 배포를 기본 지원하지 않아, 컨테이너를 재시작하는 짧은 순간 요청이 실패할 수 있다. 특히 Frontend는 하루 1~3회로 배포가 잦아, 배포 시점에 접속한 사용자가 순간적인 오류를 겪을 가능성이 있다.
+    - Docker Compose는 롤링 업데이트나 blue-green 배포를 기본 지원하지 않아, 컨테이너를 재시작하는 짧은 순간 요청이 실패할 수 있다. 특히 Frontend는 하루 1~3회로 배포가 잦아, 배포 시점에 접속한 사용자가 순간적인 오류를 겪을 가능성이 있다. 하지만 Nginx 와 연동하여 블루-그린(Blue-Green) 전략으로 무중단 배포를 구현할 수 있다.
+- 참고자료 : https://medium.com/google-cloud/cloud-run-hot-reload-your-secret-manager-secrets-ff2c502df666
+- 참고자료 : https://jay-ji.tistory.com/99
+- 참고자료 : https://dongker.tistory.com/entry/DevOps-Nginx-Docker-Compose%EB%A1%9C-%EA%B5%AC%ED%98%84%ED%95%9C-Blue-Green-%EB%B0%B0%ED%8F%AC-%EC%A0%84%EB%9E%B5
