@@ -50,7 +50,7 @@ V3        버그 수정·안정화
 |---|---|---|
 | AI 서버 호스트 | `https://ai.muro.internal` | 클라우드팀 인프라 구성 시 |
 | 이미지 CDN | `https://cdn.muro.app` | S3/CloudFront 설정 시 |
-| 엔드포인트 경로 | `/api/ai/photo-recommend` | 백엔드팀과 협의 후 |
+| 엔드포인트 경로 | `/api/photo-recommend` | 백엔드팀과 협의 후 |
 | 필드명 | `imageUrl`, `isToxic` | 백엔드 스키마 확정 시 함께 |
 
 문서 안의 `u_1044`, `lk_1029` 같은 ID와 `moderation-v1.2` 같은 버전 문자열은 이해를 돕기 위한 예시입니다.
@@ -73,7 +73,7 @@ V3        버그 수정·안정화
 
 | 기능 | 엔드포인트 | 메서드 | 설명 | 사용하는 AI | 동기/비동기 |
 |---|---|---|---|---|---|
-| 기능1 | `/api/ai/context-recommend` | POST | 위치·날씨·시간·히스토리 기반 곡 추천 | LLM API + pgvector(기능4 재사용) + 재랭킹 | 동기 |
+| 기능1 | `/api/context-recommend` | POST | 위치·날씨·시간·히스토리 기반 곡 추천 | LLM API + pgvector(기능4 재사용) + 재랭킹 | 동기 |
 | 기능1 | `/api/playlist/save` | POST | 추천 결과를 Spotify/YouTube에 저장 | (모델 없음) | 동기 |
 | 기능2 | `/api/reports/batch-generate` | POST | 월간 리포트 일괄 생성 | CLIP API + LLM API | 비동기 |
 | 기능3 | `/api/photo-recommend` | POST | 사진 무드 분석 → 곡 추천 | CLIP API + LLM API | 동기 |
@@ -110,7 +110,7 @@ V3        버그 수정·안정화
 
 **나중에 다시 볼 수 있게 하려면**: 생성 당시의 맥락(장소·날짜·시간)을 함께 보여줘야 하는데, 이 값들은 이미 백엔드가 요청(`place`, `localTime`)에 담아 보낸 것이므로 AI 응답에 추가할 필요가 없습니다. 백엔드가 요청 시점의 컨텍스트와 응답으로 받은 추천 결과를 함께 저장하면 됩니다.
 
-### 1-1. POST /api/ai/context-recommend
+### 1-1. POST /api/context-recommend
 
 **Request** — 위치·날씨는 백엔드가 이미 조회한 값을 그대로 넘깁니다. 지역 인기곡 폴백에 필요한 `placeId`는 `place` 필드에 이미 포함되어 있어 별도 필드가 필요 없습니다.
 ```json
@@ -184,7 +184,7 @@ V3        버그 수정·안정화
 | 개인 히스토리 없음 | `200` + 지역 인기곡 기반으로 대체 (`recommendationBasis: "REGIONAL"`) |
 | 개인 히스토리·지역 데이터 둘 다 없음(완전 신규 장소) | `200` + 날씨·시간대만으로 추천 (`recommendationBasis: "GENERIC"`) |
 
-### 1-2. POST /api/ai/playlist/save
+### 1-2. POST /api/playlist/save
 
 **Request**
 ```json
@@ -212,7 +212,7 @@ V3        버그 수정·안정화
 
 월 단위로 자물쇠 데이터를 집계하고, 첨부 사진을 CLIP으로 분류하고, LLM으로 감성 요약 문구를 만듭니다.
 
-### 2-1. POST /api/ai/reports/batch-generate
+### 2-1. POST /api/reports/batch-generate
 
 월 1회 스케줄러가 호출합니다. **사용자 조회 경로에는 없습니다** — 백엔드는 완성된 결과를 DB에서 읽습니다(FR-026).
 
@@ -282,7 +282,7 @@ Request에는 원본 자물쇠 데이터가 들어있지 않습니다. 백엔드
 
 자물쇠 생성 화면에서 사진을 첨부하면 "AI로 음악 추천받기" 버튼이 활성화되고, 사진의 분위기를 분석해 어울리는 곡을 음악 검색창에 채워줍니다.
 
-### 3-1. POST /api/ai/photo-recommend
+### 3-1. POST /api/photo-recommend
 
 업로드가 먼저 끝나야 하므로 **이미지 URL을 받습니다**(바이너리를 받지 않습니다).
 
@@ -354,7 +354,7 @@ Request에는 원본 자물쇠 데이터가 들어있지 않습니다. 백엔드
 
 사진과 코멘트는 별도의 "태그 생성" 단계 없이 곧바로 임베딩됩니다 — CLIP이 이미지를 직접 벡터로 바꾸고, 코멘트는 이미 텍스트라 그대로 임베딩 API로 넘어갑니다. **태깅이 필요한 건 음악뿐**입니다. Spotify가 실제 음원 파일을 제공하지 않아 소리 자체를 임베딩할 수 없기 때문에, LLM에게 "제목·아티스트·장르를 보고 이 곡의 무드를 설명해줘"라고 요청해 텍스트 설명(태그)을 먼저 만들고, 그 텍스트를 임베딩합니다. 이 "메타데이터 → LLM 무드 설명 생성" 단계가 곧 태깅 단계입니다.
 
-### 4-1. POST /api/ai/embeddings/generate
+### 4-1. POST /api/embeddings/generate
 
 `POST /locks` 성공 후 백엔드가 후속으로 호출합니다. **자물쇠 저장 응답을 막지 않습니다.**
 
@@ -402,7 +402,7 @@ comment 있으면  → 텍스트 임베딩
 
 "비 오던 날 홍대에서 들었던 노래"처럼 모호한 단서로 과거 자물쇠를 찾아주는 검색 인터페이스입니다. 대화가 목적이 아니라 검색이 목적이라, 매 질문을 독립된 탐색 요청으로 처리합니다.
 
-### 5-1. POST /api/ai/memory-search
+### 5-1. POST /api/memory-search
 
 **Request**
 ```json
@@ -468,24 +468,24 @@ AI가 만든 논쟁적인 문항에 투표하면, 다른 답을 고른 4명이 �
 
 **내부 처리 순서 개요**
 ```
-① 문항 생성 (POST /api/ai/balance/questions/generate) — 운영·배치용
+① 문항 생성 (POST /api/balance/questions/generate) — 운영·배치용
    아티스트·곡 저장 통계 조회 → LLM API 호출("논쟁적인 취향 투표 문항 만들어줘")
    → 문항 텍스트 반환 (questionId는 백엔드가 저장하며 발급)
 
    ※ 이 이후(투표 수집 → 대기열 카운트 → 4인 그룹 완성 → 채팅방 개설 → 알림)는
      전부 백엔드 영역이며 AI 호출이 없습니다.
 
-② 모더레이션 체크 (POST /api/ai/moderation/check) — 메시지 전송마다, 동기 게이트
+② 모더레이션 체크 (POST /api/moderation/check) — 메시지 전송마다, 동기 게이트
    메시지 텍스트 입력 → 파인튜닝된 분류 모델 추론 → isToxic 판정
    → 통과해야만 메시지가 채팅방에 저장·전송됨
 
-③ 피드백 접수 (POST /api/ai/moderation/feedback) — V2 후속, 선택 구현
+③ 피드백 접수 (POST /api/moderation/feedback) — V2 후속, 선택 구현
    신고 접수 → 재학습 데이터셋에 적재 (즉시 재학습하지 않음, 다음 학습 사이클에 반영)
    V1 범위(모더레이션 체크)가 먼저 안정화된 뒤 필요하면 추가
 ```
 ①은 실시간 사용자 요청이 아니라 배치·운영 시점에만 호출되고, ②는 메시지 전송마다 걸리는 동기 게이트라 이 안에서 응답 속도 요구가 가장 높습니다.
 
-### 6-1. POST /api/ai/balance/questions/generate
+### 6-1. POST /api/balance/questions/generate
 
 운영·배치용입니다. 사용자 요청으로 호출되지 않습니다.
 
@@ -503,7 +503,7 @@ AI가 만든 논쟁적인 문항에 투표하면, 다른 답을 고른 4명이 �
 
 응답 분포가 한쪽으로 쏠린 문항은 대화가 안 되므로, 투표 통계를 보고 50:50에 가까운 문항만 남기는 품질 관리가 필요합니다(백엔드가 통계를 갖고 있으므로 협의 필요 — 6장 A6).
 
-### 6-2. POST /api/ai/moderation/check
+### 6-2. POST /api/moderation/check
 
 `POST /chat/rooms/{roomId}/messages`의 **동기 게이트**입니다. 이 API를 통과하지 못한 메시지는 저장도, 전송도 되지 않습니다. 메시지가 아직 DB에 없는 시점에 호출되므로 `messageId`가 아니라 추적용 `requestId`를 씁니다.
 
@@ -545,7 +545,7 @@ AI가 만든 논쟁적인 문항에 투표하면, 다른 답을 고른 4명이 �
 
 > **다른 기능과 정반대의 폴백 정책입니다.** 사진 추천은 실패해도 인기곡을 대신 내주면 되지만, 모더레이션은 실패했다고 통과시키면 유해 메시지가 그대로 노출됩니다. 그래서 모델이 죽었을 때 열어주는 게 아니라 **닫는 쪽(fail-safe)으로 설계**했습니다. 다만 이 정책은 곧 "모델 서버가 죽으면 채팅이 멈춘다"는 뜻이므로, 이 엔드포인트의 가용성과 응답 속도 요구가 AI 서버 전체에서 가장 높습니다.
 
-### 6-3. POST /api/ai/moderation/feedback (V2 후속, 선택 구현)
+### 6-3. POST /api/moderation/feedback (V2 후속, 선택 구현)
 
 채팅방 신고 기능에서 접수된 건을 재학습 데이터로 쌓습니다. **이번 범위의 필수 구현이 아니며, 6-2(모더레이션 체크)가 안정화된 뒤 여유가 되면 추가하는 것으로 미룹니다.** 지금 당장은 신고된 메시지를 로그로만 남겨두고, 이 엔드포인트 없이도 채팅 자체는 정상 동작합니다.
 
@@ -562,7 +562,7 @@ AI가 만든 논쟁적인 문항에 투표하면, 다른 답을 고른 4명이 �
 
 ---
 
-## 공통. GET /api/ai/health
+## 공통. GET /api/health
 
 로드밸런서·모니터링용.
 ```json
@@ -594,7 +594,7 @@ AI가 만든 논쟁적인 문항에 투표하면, 다른 답을 고른 4명이 �
 
 **① 동기 — 사용자가 기다리는 경로 (기능1·3·5)**
 ```
-사진 첨부 → BE POST /recommendations/photo → AI POST /api/ai/photo-recommend
+사진 첨부 → BE POST /recommendations/photo → AI POST /api/photo-recommend
                                               → CLIP 분석 → LLM 리라이팅 → Spotify 검색
           ◀────────────── 추천곡 3곡 즉시 반환 ──────────────
 ```
@@ -609,10 +609,10 @@ AI가 만든 논쟁적인 문항에 투표하면, 다른 답을 고른 4명이 �
 
 **③ 비동기 + 콜백 — 사용자가 기다리지 않는 경로 (기능2·4)**
 ```
-자물쇠 저장 완료 → BE가 201 먼저 응답 → 이후 AI POST /api/ai/embeddings/generate (202)
+자물쇠 저장 완료 → BE가 201 먼저 응답 → 이후 AI POST /api/embeddings/generate (202)
                                           → 워커가 임베딩 생성 → pgvector 저장 (콜백 없음)
 
-월 1회 스케줄러 → AI POST /api/ai/reports/batch-generate (202)
+월 1회 스케줄러 → AI POST /api/reports/batch-generate (202)
                     → 배치 완료 → AI가 BE POST /internal/ai/report-ready 호출
                                     → BE가 알림 생성 → 사용자에게 노출
 ```
@@ -751,8 +751,8 @@ curl -X POST https://ai.muro.internal/api/ai/memory-search \
 
 | 구분 | 건수 | 엔드포인트 |
 |---|---|---|
-| 동기 (요청 즉시 응답) | 8건 | `/api/ai/context-recommend`, `/api/ai/playlist/save`, `/api/ai/photo-recommend`, `/api/ai/memory-search`, `/api/ai/balance/questions/generate`, `/api/ai/moderation/check`, `/api/ai/moderation/feedback`, `/api/ai/health` |
-| 비동기 (BE → AI, 즉시 202만 반환) | 2건 | `/api/ai/embeddings/generate`, `/api/ai/reports/batch-generate` |
+| 동기 (요청 즉시 응답) | 8건 | `/api/context-recommend`, `/api/playlist/save`, `/api/photo-recommend`, `/api/memory-search`, `/api/balance/questions/generate`, `/api/moderation/check`, `/api/moderation/feedback`, `/api/health` |
+| 비동기 (BE → AI, 즉시 202만 반환) | 2건 | `/api/embeddings/generate`, `/api/reports/batch-generate` |
 | 비동기 콜백 (AI → BE) | 1건 | `/internal/ai/report-ready` |
 
 동기 8건은 백엔드가 요청을 보내고 AI가 그 자리에서 결과를 반환하는 구조로, 콜백이 아니라 HTTP 응답 자체입니다. 비동기 2건은 백엔드가 트리거만 하고 202로 즉시 응답받은 뒤, 처리가 끝나면 AI가 별도로 백엔드를 호출(콜백)합니다.
