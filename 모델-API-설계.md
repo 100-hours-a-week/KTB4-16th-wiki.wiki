@@ -86,8 +86,8 @@ AI팀이 FastAPI로 구현하는 **AI 서버의 API 명세서**입니다.
 |---|---|---|---|
 | requestId | string | Y | 클라이언트 발급. 새로고침 시 이전 응답 폐기 판단용 |
 | userId | string | Y | 개인 히스토리 조회용 |
-| place | place | Y | 없으면 위치·지역 신호 제외 |
-| weather | weather | Y | 없으면 날씨 신호 제외 |
+| place | place | Y | - |
+| weather | weather | Y | - |
 | localTime | string | Y | 오프셋 포함. 시간대 구간화에 사용 |
 | limit | int | N | 기본 5 |
 
