@@ -723,3 +723,5 @@ IDC 공간 임대 | 월 150만원 | 서울 기준
 <li>참고자료 : <a href="https://dongker.tistory.com/entry/DevOps-Nginx-Docker-Compose%EB%A1%9C-%EA%B5%AC%ED%98%84%ED%95%9C-Blue-Green-%EB%B0%B0%ED%8F%AC-%EC%A0%84%EB%9E%B5">https://dongker.tistory.com/entry/DevOps-Nginx-Docker-Compose로-구현한-Blue-Green-배포-전략</a></li>
 </ul>
 <!-- notionvc: 3820338d-0214-4a6d-a7fc-ceeb125c792f -->
+
+<a href="https://drive.google.com/file/d/1iID0Lure6y0DPc3RgmD8OmomJ2IZ2l_K/view?usp=sharing">v1 아키텍처</a>
