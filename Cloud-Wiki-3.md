@@ -67,12 +67,9 @@ CD는 흔히 두 가지 의미로 쓰인다. Atlassian은 Continuous Delivery를
     2. 신규 버전을 사용자에게 노출하기 전에 실행 상태와 핵심 기능을 확인할 수 있다.
     3. v1 기준 사용자가 많지 않아 일부 사용자에게 10%, 50%씩 배포하는 Canary 방식의 결과를 판단하기 어렵다.
     4. Docker Compose는 Rolling Update를 기본적으로 제공하지 않으므로 수동 Blue-Green 방식이 더 단순하다.
-
-https://velog.io/@takuya/ci-cd-testing-tools
-
-https://velog.io/@eeeasy-code/%EB%B0%B0%ED%8F%AC-%EC%A0%84%EB%9E%B5-%EC%A2%85%EB%A5%98-%EB%A1%A4%EB%A7%81-%EB%B8%94%EB%A3%A8-%EA%B7%B8%EB%A6%B0-%EC%B9%B4%EB%82%98%EB%A6%AC
-
-https://jay-ji.tistory.com/99
+- 참고자료 : https://velog.io/@takuya/ci-cd-testing-tools
+- 참고자료 : https://velog.io/@eeeasy-code/%EB%B0%B0%ED%8F%AC-%EC%A0%84%EB%9E%B5-%EC%A2%85%EB%A5%98-%EB%A1%A4%EB%A7%81-%EB%B8%94%EB%A3%A8-%EA%B7%B8%EB%A6%B0-%EC%B9%B4%EB%82%98%EB%A6%AC
+- 참고자료 : https://jay-ji.tistory.com/99
 
 ### 4. 배포 검증 및 Rollback 설계
 
@@ -90,19 +87,14 @@ https://jay-ji.tistory.com/99
     - 또한 외부 API가 응답하지 않거나 응답이 지연될 경우 Backend의 요청이 누적되어 외부 API와 관계없는 기능까지 느려지는 장애 전파가 발생할 수 있다.
     - 따라서 HTTP Status 검증은 핵심 기능뿐 아니라 부가 기능의 명백한 오류와 외부 API 장애 전파 가능성을 빠르게 확인하기 위해 필요하다.
     
-    https://wikidocs.net/298460
-    
-    https://www.cncf.co.kr/cloud-native/http-status/
-    
-    https://engineerinsight.tistory.com/70
-    
+    - 참고자료 : https://wikidocs.net/298460
+    - 참고자료 : https://www.cncf.co.kr/cloud-native/http-status/
+    - 참고자료 : https://engineerinsight.tistory.com/70
 
 - Error Rate
     - v1 기준 사용자가 많지 않은 서비스에서 한 두건의 실패만 생겨도 Error Rate는 크게 변할 수 있다.
     - 그렇기에 초기에 Error Rate는 배포 검증 기준에는 불필요하다.
-    
-    https://sre.google/workbook/alerting-on-slos/#low-traffic-services-and-error-budget-alerting
-    
+    - 참고자료 : https://sre.google/workbook/alerting-on-slos/#low-traffic-services-and-error-budget-alerting
 - Smoke Test
     - 특징
         - 깊이 보단 넓이에 집중한다.
@@ -125,16 +117,11 @@ https://jay-ji.tistory.com/99
     - Nginx 내용과 Compose를 수정하여 이전 Blue 환경으로 되돌린다.
     - nginx -t, Reload하여 사용자 트래픽을 기존 Blue 환경으로 다시 전환한다.
     - 기존 Blue 환경의 Health Check와 핵심기능 Smoke Test를 수행하여 서비스가 정상적으로 복구되었는지 확인한다.
-
-https://tech.hancom.com/automate-failover-with-health-check/
-
-https://momomooo.tistory.com/207
-
-https://velog.io/@yorange50/DOCKER-Docker-Compose-%EC%8B%A4%ED%96%89-%EC%88%9C%EC%84%9C%EC%99%80-Health-Check
-
-https://rupijun.tistory.com/entry/%EC%8A%A4%EB%AA%A8%ED%81%AC-%ED%85%8C%EC%8A%A4%ED%8A%B8-%EC%86%8C%ED%94%84%ED%8A%B8%EC%9B%A8%EC%96%B4-%ED%92%88%EC%A7%88-%EB%B3%B4%EC%A6%9D%EC%9D%98-%EC%B2%AB-%EB%B0%A9%EC%96%B4%EC%84%A0
-
-https://nrise.github.io/posts/smoke-test/
+- 참고자료 : https://tech.hancom.com/automate-failover-with-health-check/
+- 참고자료 : https://momomooo.tistory.com/207
+- 참고자료 : https://velog.io/@yorange50/DOCKER-Docker-Compose-%EC%8B%A4%ED%96%89-%EC%88%9C%EC%84%9C%EC%99%80-Health-Check
+- 참고자료 : https://rupijun.tistory.com/entry/%EC%8A%A4%EB%AA%A8%ED%81%AC-%ED%85%8C%EC%8A%A4%ED%8A%B8-%EC%86%8C%ED%94%84%ED%8A%B8%EC%9B%A8%EC%96%B4-%ED%92%88%EC%A7%88-%EB%B3%B4%EC%A6%9D%EC%9D%98-%EC%B2%AB-%EB%B0%A9%EC%96%B4%EC%84%A0
+- 참고자료 : https://nrise.github.io/posts/smoke-test/
 
 #### 5. 배포 보안 설계
 
@@ -154,13 +141,10 @@ https://nrise.github.io/posts/smoke-test/
 - 그렇기에 개발팀에게 Cloud Logging에 접근할 수 있는 권한을 부여하여 개발팀이 배포가 완료된 후 개발 코드단에서 문제가 있는지 확인하고 확인되면 인프라팀에게 롤백을 요청한다던지와 같은 일을 해야함(책임 분리)
 - 그렇기에 Cloud Logging을 사용할 수 있는 최소권한의 IAM을 개발팀에게 부여하기로 결정함
 
-https://cloud.google.com/products/observability/pricing?hl=ko
-
-https://blog.naver.com/classmethodkr/224095701043
-
-https://cloud.google.com/discover/what-is-application-monitoring?hl=ko
-
-https://www.youtube.com/watch?v=pDg7qxQMNFo&t=94s
+- 참고자료 : https://cloud.google.com/products/observability/pricing?hl=ko
+- 참고자료 : https://blog.naver.com/classmethodkr/224095701043
+- 참고자료 : https://cloud.google.com/discover/what-is-application-monitoring?hl=ko
+- 참고자료 : https://www.youtube.com/watch?v=pDg7qxQMNFo&t=94s
 
 - Registry Credential
     - 레지스트리 권한은 인프라팀에서 관리하기로 결정했다.
@@ -171,15 +155,10 @@ https://www.youtube.com/watch?v=pDg7qxQMNFo&t=94s
     - GCP secret manager를 사용하기로 했다.
     - 우리 서비스는 DB 비밀번호와 외부 API Key가 유출될 경우 사용자 데이터 손상 우려와 외부 API 비용을 악용하여 피해가 발생할 수 있으므로 최소 수준의 Secret 관리가 필요하다.
     - 이미 GCP를 사용하고 있어 Compute Engine 서비스 계정과 IAM 을 그대로 사용할 수 있고, 별도의 Vault을 도입할 때 얻는 이익보다 관리 대상과 인증 과정이 늘어나는 부담이 크므로 GCP Secret Manager를 사용하려고 한다.
-    
-    https://soondububu.tistory.com/58
-    
-    https://cloud.google.com/security/products/secret-manager?hl=ko#features
-    
-    https://rang-dev.tistory.com/26
-    
-    https://docs.cloud.google.com/secret-manager/docs/authentication
-    
+    - 참고자료 : https://soondububu.tistory.com/58
+    - 참고자료 : https://cloud.google.com/security/products/secret-manager?hl=ko#features
+    - 참고자료 : https://rang-dev.tistory.com/26
+    - 참고자료 : https://docs.cloud.google.com/secret-manager/docs/authentication
 
 #### **6. 현재 CD 구조가 가진 한계**
 
