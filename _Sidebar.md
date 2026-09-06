@@ -13,7 +13,9 @@
 
 <summary>📖 클라우드 Wiki</summary>
 
-- [[1단계 - EC2 + Docker Compose 기반 초기 배포 설계 |Cloud-Wiki]]
+- [[EC2 + Docker Compose 기반 초기 배포 설계 |Cloud-Wiki]]
+- [[CI 파이프라인 설계 |Cloud-Wiki]]
+- [[CD 파이프라인 설계 |Cloud-Wiki]]
 
 </details>
 <details>
