@@ -45,16 +45,16 @@ AI팀이 FastAPI로 구현하는 **AI 서버의 API 명세서**입니다.
 
 | # | 엔드포인트 | 메서드 | 기능 | 동기/비동기 |
 |---|---|---|---|---|
-| 1 | `/api/context-recommend` | POST | 기능1 상황 맞춤 추천 | 동기 |
-| 2 | `/api/playlist/save` | POST | 기능1 플레이리스트 저장 | 동기 |
-| 3 | `/api/reports/batch-generate` | POST | 기능2 RECAP 배치 생성 | 비동기 |
-| 4 | `/api/photo-recommend` | POST | 기능3 사진 기반 추천 | 동기 |
-| 5 | `/api/embeddings/generate` | POST | 기능4 임베딩 인덱싱 | 비동기 |
-| 6 | `/api/memory-search` | POST | 기능5 기억 검색 | 동기 |
-| 7 | `/api/balance/questions/generate` | POST | 기능6 문항 생성 | 동기 |
-| 8 | `/api/moderation/check` | POST | 기능6 유해성 판정 | 동기 |
-| 9 | `/api/moderation/feedback` | POST | 기능6 오탐 신고 (V2 후속) | 동기 |
-| 10 | `/api/health` | GET | 상태 확인 | 동기 |
+| 1 | `/context-recommend` | POST | 기능1 상황 맞춤 추천 | 동기 |
+| 2 | `/playlist/save` | POST | 기능1 플레이리스트 저장 | 동기 |
+| 3 | `/reports/batch-generate` | POST | 기능2 RECAP 배치 생성 | 비동기 |
+| 4 | `/photo-recommend` | POST | 기능3 사진 기반 추천 | 동기 |
+| 5 | `/embeddings/generate` | POST | 기능4 임베딩 인덱싱 | 비동기 |
+| 6 | `/memory-search` | POST | 기능5 기억 검색 | 동기 |
+| 7 | `/balance/questions/generate` | POST | 기능6 문항 생성 | 동기 |
+| 8 | `/moderation/check` | POST | 기능6 유해성 판정 | 동기 |
+| 9 | `/moderation/feedback` | POST | 기능6 오탐 신고 (V2 후속) | 동기 |
+| 10 | `/health` | GET | 상태 확인 | 동기 |
 
 ### AI → BE 콜백
 
@@ -68,7 +68,7 @@ AI팀이 FastAPI로 구현하는 **AI 서버의 API 명세서**입니다.
 
 ## 3. 기능1 — 상황 맞춤 추천
 
-### 3-1. POST /api/context-recommend
+### 3-1. POST /context-recommend
 
 **Request**
 ```json
@@ -122,7 +122,7 @@ AI팀이 FastAPI로 구현하는 **AI 서버의 API 명세서**입니다.
 | 개인 히스토리 없음 | `200` + `recommendationBasis: "REGIONAL"` |
 | 개인·지역 데이터 모두 없음 | `200` + `recommendationBasis: "GENERIC"` |
 
-### 3-2. POST /api/playlist/save
+### 3-2. POST /playlist/save
 
 **Request**
 ```json
@@ -153,7 +153,7 @@ AI팀이 FastAPI로 구현하는 **AI 서버의 API 명세서**입니다.
 
 ## 4. 기능2 — RECAP 리포트
 
-### 4-1. POST /api/reports/batch-generate
+### 4-1. POST /reports/batch-generate
 
 월 1회 스케줄러가 호출합니다. 사용자 조회 경로에는 없습니다.
 
@@ -216,7 +216,7 @@ AI팀이 FastAPI로 구현하는 **AI 서버의 API 명세서**입니다.
 
 ## 5. 기능3 — 사진 기반 추천
 
-### 5-1. POST /api/photo-recommend
+### 5-1. POST /photo-recommend
 
 업로드 완료 후 호출되므로 이미지 URL을 받습니다(바이너리 아님).
 
@@ -266,7 +266,7 @@ AI팀이 FastAPI로 구현하는 **AI 서버의 API 명세서**입니다.
 
 ## 6. 기능4 — 임베딩 인덱싱
 
-### 6-1. POST /api/embeddings/generate
+### 6-1. POST /embeddings/generate
 
 `POST /records` 성공 후 백엔드가 후속 호출합니다. 자물쇠 저장 응답을 막지 않습니다.
 
@@ -314,7 +314,7 @@ AI팀이 FastAPI로 구현하는 **AI 서버의 API 명세서**입니다.
 
 ## 7. 기능5 — 기억 검색
 
-### 7-1. POST /api/memory-search
+### 7-1. POST /memory-search
 
 **Request**
 ```json
@@ -366,7 +366,7 @@ AI팀이 FastAPI로 구현하는 **AI 서버의 API 명세서**입니다.
 AI가 관여하는 지점은 **문항 생성**과 **모더레이션 체크** 두 곳입니다.
 대기열 카운트·그룹 완성 판단·채팅방 개설·알림 생성은 백엔드 영역입니다.
 
-### 8-1. POST /api/balance/questions/generate
+### 8-1. POST /balance/questions/generate
 
 운영·배치용. 사용자 요청으로 호출되지 않습니다.
 
@@ -386,7 +386,7 @@ AI가 관여하는 지점은 **문항 생성**과 **모더레이션 체크** 두
 
 `questionId`는 백엔드가 저장하면서 발급합니다. AI는 문항 내용만 생성합니다.
 
-### 8-2. POST /api/moderation/check
+### 8-2. POST /moderation/check
 
 `POST /chat/rooms/{roomId}/messages`의 **동기 게이트**입니다.
 통과하지 못한 메시지는 저장·전송되지 않습니다.
@@ -426,7 +426,7 @@ AI가 관여하는 지점은 **문항 생성**과 **모더레이션 체크** 두
 
 > 다른 기능과 반대로 **fail-safe**입니다. 실패 시 통과시키지 않고 차단합니다.
 
-### 8-3. POST /api/moderation/feedback (V2 후속, 선택 구현)
+### 8-3. POST /moderation/feedback (V2 후속, 선택 구현)
 
 **Request**
 ```json
@@ -448,7 +448,7 @@ AI가 관여하는 지점은 **문항 생성**과 **모더레이션 체크** 두
 
 ---
 
-## 9. 공통 — GET /api/health
+## 9. 공통 — GET /health
 
 로드밸런서·모니터링용.
 
@@ -463,7 +463,7 @@ AI가 관여하는 지점은 **문항 생성**과 **모더레이션 체크** 두
 
 ### 기능3 사진 기반 추천
 ```bash
-curl -X POST https://ai.muro.internal/api/photo-recommend \
+curl -X POST https://ai.muro.internal/photo-recommend \
   -H "Content-Type: application/json" \
   -H "X-Internal-Token: ${AI_INTERNAL_TOKEN}" \
   -d '{
@@ -486,7 +486,7 @@ curl -X POST https://ai.muro.internal/api/photo-recommend \
 
 ### 기능1 상황 맞춤 추천
 ```bash
-curl -X POST https://ai.muro.internal/api/context-recommend \
+curl -X POST https://ai.muro.internal/context-recommend \
   -H "Content-Type: application/json" \
   -H "X-Internal-Token: ${AI_INTERNAL_TOKEN}" \
   -d '{
@@ -513,7 +513,7 @@ curl -X POST https://ai.muro.internal/api/context-recommend \
 
 ### 기능6 모더레이션 통과
 ```bash
-curl -X POST https://ai.muro.internal/api/moderation/check \
+curl -X POST https://ai.muro.internal/moderation/check \
   -H "Content-Type: application/json" \
   -H "X-Internal-Token: ${AI_INTERNAL_TOKEN}" \
   -d '{ "requestId": "req_88213", "roomId": "rm_55", "userId": "u_1044",
@@ -525,7 +525,7 @@ curl -X POST https://ai.muro.internal/api/moderation/check \
 
 ### 기능5 기억 검색 — 결과 없음
 ```bash
-curl -X POST https://ai.muro.internal/api/memory-search \
+curl -X POST https://ai.muro.internal/memory-search \
   -H "Content-Type: application/json" \
   -H "X-Internal-Token: ${AI_INTERNAL_TOKEN}" \
   -d '{ "userId": "u_1044", "queryText": "눈 오던 날 부산에서 들었던 노래" }'
