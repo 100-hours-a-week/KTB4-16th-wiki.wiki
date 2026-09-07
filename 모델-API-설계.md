@@ -86,8 +86,8 @@ AI팀이 FastAPI로 구현하는 **AI 서버의 API 명세서**입니다.
 |---|---|---|---|
 | requestId | string | Y | 클라이언트 발급. 새로고침 시 이전 응답 폐기 판단용 |
 | userId | string | Y | 개인 히스토리 조회용 |
-| place | place | Y | |
-| weather | weather | Y | |
+| place | place | Y | 없으면 위치·지역 신호 제외 |
+| weather | weather | Y | 없으면 날씨 신호 제외 |
 | localTime | string | Y | 오프셋 포함. 시간대 구간화에 사용 |
 | limit | int | N | 기본 5 |
 
@@ -330,7 +330,7 @@ AI팀이 FastAPI로 구현하는 **AI 서버의 API 명세서**입니다.
 **Response 200**
 ```json
 {
-  "answerText": "홍대 근처에서 비 오는 날 저장하신 자물쇠 2건을 찾았습니다.",
+  "answerText": "홍대에서 비 오는 날 저장하신 기록이 2건 있어요. 3월엔 우산 없이 걷다가 헤이즈를 들으셨고, 7월엔 카페에서 비를 보며 폴킴을 저장하셨네요.",
   "matchedRecords": [
     { "recordId": "rec_1877",
       "track": { "title": "비 오는 날엔", "artist": "헤이즈" },
@@ -344,10 +344,10 @@ AI팀이 FastAPI로 구현하는 **AI 서버의 API 명세서**입니다.
 
 | 필드 | 타입 | 설명 |
 |---|---|---|
-| answerText | string | `matchedRecords`만 근거로 생성 |
+| answerText | string | 검색된 기록의 곡·시기·코멘트를 종합해 LLM이 생성. `matchedRecords`에 담긴 내용만 근거로 사용하며, 그 외 내용은 언급하지 않음 |
 | matchedRecords | array | 실제 DB에 존재하고 유사도 임계치를 넘긴 것만 |
-| similarityScore | double | 0~1 |
-| retryCount | int | 재검색 횟수. 0이면 첫 시도에 성공. 디버깅·품질 평가용 |
+| similarityScore | double | 0~1. 사진·음악·코멘트 세 벡터 유사도의 가중 합. 사진은 CLIP 공간이라 질문을 CLIP 텍스트 인코더로 따로 인코딩해 비교 |
+| retryCount | int | 규칙 기반 필터 완화로 재검색한 횟수. 0이면 첫 시도에 성공. 디버깅·품질 평가용 |
 
 **에러 / 빈 결과**
 
@@ -532,8 +532,45 @@ curl -X POST https://ai.muro.internal/api/memory-search \
 ```
 ```json
 {
-  "answerText": "부산에서 눈 오는 날 저장하신 자물쇠를 찾지 못했어요. 장소나 계절을 바꿔서 다시 물어봐 주세요.",
+  "answerText": "부산에서 눈 오는 날 저장하신 기록을 찾지 못했어요. 장소나 계절을 바꿔서 다시 물어봐 주세요.",
   "matchedRecords": [],
   "retryCount": 2
 }
 ```
+
+---
+
+## 11. 통신 방향 요약
+
+전체 엔드포인트 11개 = BE → AI 10개 + AI → BE 1개.
+
+### 11.1 동기/비동기
+
+| 구분 | 건수 | 엔드포인트 |
+|---|---|---|
+| 동기 | 8 | context-recommend, playlist/save, photo-recommend, memory-search, balance/questions/generate, moderation/check, moderation/feedback, health |
+| 비동기 (202 반환) | 2 | embeddings/generate, reports/batch-generate |
+| 콜백 (AI → BE) | 1 | internal/ai/report-ready |
+
+### 11.2 기능별
+
+| 기능 | 동기 | 비동기 | 콜백 | 계 |
+|---|---|---|---|---|
+| 기능1 상황 맞춤 추천 | 2 | 0 | 0 | 2 |
+| 기능2 RECAP | 0 | 1 | 1 | 2 |
+| 기능3 사진 기반 추천 | 1 | 0 | 0 | 1 |
+| 기능4 임베딩 인덱싱 | 0 | 1 | 0 | 1 |
+| 기능5 기억 검색 | 1 | 0 | 0 | 1 |
+| 기능6 취향 투표 | 3 | 0 | 0 | 3 |
+| 공통 health | 1 | 0 | 0 | 1 |
+| **합계** | **8** | **2** | **1** | **11** |
+
+### 11.3 DB 접근
+
+| 구분 | 해당 기능 |
+|---|---|
+| DB 접근 없음 | 기능3, 기능6(문항 생성·모더레이션 체크) |
+| 읽기만 | 기능1, 기능5 |
+| 읽기 + 쓰기 | 기능2, 기능4, 기능6(피드백 접수) |
+
+AI 서버는 세션·요청 상태를 갖지 않는다는 의미에서 무상태이며, 별도 데이터 저장소를 갖는 것과는 구분됩니다.
