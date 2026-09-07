@@ -1,7 +1,6 @@
 # 모델 API 설계
 
 AI팀이 FastAPI로 구현하는 **AI 서버의 API 명세서**입니다.
-설계 배경·판단 근거·내부 처리 흐름은 별도 문서(`단계1_모델API설계_additional`)에 정리했습니다.
 
 ---
 
@@ -32,7 +31,7 @@ AI팀이 FastAPI로 구현하는 **AI 서버의 API 명세서**입니다.
 |---|---|---|
 | AI 서버 호스트 | `https://ai.muro.internal` | 클라우드팀 인프라 구성 시 |
 | 이미지 CDN | `https://cdn.muro.app` | S3/CloudFront 설정 시 |
-| 엔드포인트 경로 | `/api/photo-recommend` | 백엔드팀 협의 후 |
+| 엔드포인트 경로 | `/photo-recommend` | 백엔드팀 협의 후 |
 | `mood` 필드 스키마 | `valence`/`arousal` | 화면 UI 확정 시 |
 
 `u_1044`, `rec_1029`, `moderation-v1.2` 같은 값은 예시입니다.
@@ -86,8 +85,8 @@ AI팀이 FastAPI로 구현하는 **AI 서버의 API 명세서**입니다.
 |---|---|---|---|
 | requestId | string | Y | 클라이언트 발급. 새로고침 시 이전 응답 폐기 판단용 |
 | userId | string | Y | 개인 히스토리 조회용 |
-| place | place | Y | |
-| weather | weather | Y | |
+| place | place | Y | 없으면 위치·지역 신호 제외 |
+| weather | weather | Y | 없으면 날씨 신호 제외 |
 | localTime | string | Y | 오프셋 포함. 시간대 구간화에 사용 |
 | limit | int | N | 기본 5 |
 
