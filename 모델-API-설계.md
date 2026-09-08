@@ -50,10 +50,12 @@ AI팀이 FastAPI로 구현하는 **AI 서버의 API 명세서**입니다.
 | 4 | `/photo-recommend` | POST | 기능3 사진 기반 추천 | 동기 |
 | 5 | `/embeddings/generate` | POST | 기능4 임베딩 인덱싱 | 비동기 |
 | 6 | `/memory-search` | POST | 기능5 기억 검색 | 동기 |
-| 7 | `/balance/questions/generate` | POST | 기능6 문항 생성 | 동기 |
-| 8 | `/moderation/check` | POST | 기능6 유해성 판정 | 동기 |
-| 9 | `/moderation/feedback` | POST | 기능6 오탐 신고 (V2 후속) | 동기 |
-| 10 | `/health` | GET | 상태 확인 | 동기 |
+| 7 | `/balance/clusters/rebuild` | POST | 기능6 취향 클러스터 발견 (배치) | 비동기 |
+| 8 | `/balance/questions/generate` | POST | 기능6 문항 생성 (클러스터별 배치) | 동기 |
+| 9 | `/balance/cluster-assign` | POST | 기능6 취향 클러스터 배정 | 동기 |
+| 10 | `/moderation/check` | POST | 기능6 유해성 판정 | 동기 |
+| 11 | `/moderation/feedback` | POST | 기능6 오탐 신고 (V2 후속) | 동기 |
+| 12 | `/health` | GET | 상태 확인 | 동기 |
 
 ### AI → BE 콜백
 
@@ -77,7 +79,7 @@ AI팀이 FastAPI로 구현하는 **AI 서버의 API 명세서**입니다.
   "place": { "placeId": "pl_dongtan_cafe", "name": "동탄역 카페거리", "lat": 37.200, "lng": 127.075 },
   "weather": { "condition": "비", "temperature": 18 },
   "localTime": "2026-08-31T19:40:00+09:00",
-  "limit": 3
+  "limit": 5
 }
 ```
 
@@ -85,8 +87,8 @@ AI팀이 FastAPI로 구현하는 **AI 서버의 API 명세서**입니다.
 |---|---|---|---|
 | requestId | string | Y | 클라이언트 발급. 새로고침 시 이전 응답 폐기 판단용 |
 | userId | string | Y | 개인 히스토리 조회용 |
-| place | place | Y |  |
-| weather | weather | Y |  |
+| place | place | Y | 없으면 위치·지역 신호 제외 |
+| weather | weather | Y | 없으면 날씨 신호 제외 |
 | localTime | string | Y | 오프셋 포함. 시간대 구간화에 사용 |
 | limit | int | N | 기본 5 |
 
@@ -362,30 +364,109 @@ AI팀이 FastAPI로 구현하는 **AI 서버의 API 명세서**입니다.
 
 ## 8. 기능6 — 취향 투표
 
-AI가 관여하는 지점은 **문항 생성**과 **모더레이션 체크** 두 곳입니다.
+AI가 관여하는 지점은 **취향 클러스터 발견**·**문항 생성**·**취향 클러스터 배정**·**모더레이션 체크** 네 곳입니다.
 대기열 카운트·그룹 완성 판단·채팅방 개설·알림 생성은 백엔드 영역입니다.
 
-### 8-1. POST /balance/questions/generate
+### 8-1. POST /balance/clusters/rebuild
 
-운영·배치용. 사용자 요청으로 호출되지 않습니다.
+운영·배치용(예: 주 1회 스케줄러). RECAP 배치 생성(4-1절)과 같은 패턴입니다 — 전체 유저
+임베딩(기능4 자산 재사용)을 K-means로 군집화해 클러스터를 새로 발견하고, 각 클러스터의
+대표 자물쇠 샘플을 LLM에 보여줘 이름을 붙입니다.
 
 **Request**
 ```json
-{ "count": 5 }
+{}
 ```
+
+빈 객체입니다. 클러스터 개수(K)는 고정값이 아니라 매 실행 시 데이터로부터 결정됩니다.
+
+**Response 202**
+```json
+{ "status": "QUEUED", "jobId": "clstr_2026w36" }
+```
+
+**생성 결과 — `cluster_repository`(AI PostgreSQL)에 적재**
+```json
+[
+  { "clusterId": "cl_1", "label": "발라드·감성", "memberCount": 1420 },
+  { "clusterId": "cl_2", "label": "K-pop 아이돌", "memberCount": 2103 },
+  { "clusterId": "cl_3", "label": "인디·밴드", "memberCount": 812 }
+]
+```
+
+콜백 없음 — 클러스터는 기능4 임베딩과 같은 내부 자산이라 완료를 알릴 대상이 없습니다.
+새로 생긴 클러스터에 문항이 아직 없다면, 8-2를 이어서 클러스터별로 호출해 채웁니다.
+
+### 8-2. POST /balance/questions/generate
+
+운영·배치용. 사용자 요청으로 호출되지 않습니다. 클러스터별로 호출합니다 — `clusterId`·
+`clusterLabel`은 8-1의 결과에서 가져옵니다.
+
+**Request**
+```json
+{ "clusterId": "cl_3", "clusterLabel": "인디·밴드 취향", "count": 5 }
+```
+
+| 필드 | 타입 | 필수 | 설명 |
+|---|---|---|---|
+| clusterId | string | Y | AI 서버가 내부적으로 발견한 클러스터 식별자 |
+| clusterLabel | string | Y | LLM이 대표 샘플을 보고 붙인 이름. 프롬프트 맥락으로 사용 |
+| count | int | N | 기본 5 |
 
 **Response 200**
 ```json
 {
   "questions": [
-    { "text": "아이유 대표곡은 '좋은날'이다", "optionYes": "그렇다", "optionNo": "아니다", "topic": "ARTIST" }
+    { "text": "아이유 대표곡은 '좋은날'이다", "optionYes": "그렇다", "optionNo": "아니다",
+      "topic": "ARTIST", "clusterId": "cl_3" }
   ]
 }
 ```
 
-`questionId`는 백엔드가 저장하면서 발급합니다. AI는 문항 내용만 생성합니다.
+`questionId`는 백엔드가 저장하면서 발급합니다. AI는 문항 내용과 그 문항이 속한
+`clusterId`만 생성합니다. 백엔드는 문항 저장 시 `clusterId`도 함께 저장해, 나중에
+같은 클러스터 안에서만 문항을 꺼내 쓸 수 있게 합니다.
 
-### 8-2. POST /moderation/check
+### 8-3. POST /balance/cluster-assign
+
+사용자가 취향 투표 화면을 열 때마다 호출합니다. **클러스터 소속을 저장해두지 않고 매번
+그 순간 데이터로 다시 계산합니다** — 자물쇠가 계속 쌓이면서 취향이 바뀔 수 있기 때문입니다.
+
+**Request**
+```json
+{ "userId": "u_1044" }
+```
+
+| 필드 | 타입 | 필수 | 설명 |
+|---|---|---|---|
+| userId | string | Y | 이 사용자의 자물쇠 임베딩 평균(프로필 벡터)을 그 자리에서 계산하는 데 사용 |
+
+**Response 200**
+```json
+{ "clusterId": "cl_3", "clusterLabel": "인디·밴드 취향", "confidence": 0.82 }
+```
+
+| 필드 | 타입 | 설명 |
+|---|---|---|
+| clusterId | string \| null | 가장 가까운 클러스터. 자물쇠가 없어 프로필 벡터를 만들 수 없으면 `null` |
+| clusterLabel | string \| null | 화면·로그 참고용. `clusterId`가 `null`이면 함께 `null` |
+| confidence | double \| null | 프로필 벡터와 클러스터 중심점 간 유사도(0~1). 경계에 걸친 케이스 판단용 |
+
+**이 응답은 `questionId`를 반환하지 않습니다.** AI 서버는 어떤 문항이 실제로 저장돼
+있는지 모릅니다(문항 저장·`questionId` 발급은 백엔드 소관). 백엔드가 `clusterId`를 받아서
+자기 문항 저장소에서 그 클러스터에 속한 문항 하나를 직접 골라 사용자에게 보여줍니다.
+
+**에러 / 폴백**
+
+| 상황 | 응답 | 백엔드 처리 |
+|---|---|---|
+| 자물쇠 0개 (프로필 벡터 없음) | `200` + `clusterId: null` | 클러스터 구분 없이 공용 문항 풀에서 하나 선택 |
+| 배정된 클러스터의 대기 인원이 매칭에 부족 | — (AI 서버는 대기열을 모름) | 백엔드가 자체적으로 상위 클러스터·공용 풀로 완화 |
+
+같은 날 재요청 시 다른 문항이 나올 수 있는지는 백엔드가 관리합니다 — AI 서버는
+매번 다시 계산할 뿐, "오늘 이미 무엇을 보여줬는지"는 기억하지 않습니다.
+
+### 8-4. POST /moderation/check
 
 `POST /chat/rooms/{roomId}/messages`의 **동기 게이트**입니다.
 통과하지 못한 메시지는 저장·전송되지 않습니다.
@@ -425,7 +506,7 @@ AI가 관여하는 지점은 **문항 생성**과 **모더레이션 체크** 두
 
 > 다른 기능과 반대로 **fail-safe**입니다. 실패 시 통과시키지 않고 차단합니다.
 
-### 8-3. POST /moderation/feedback (V2 후속, 선택 구현)
+### 8-5. POST /moderation/feedback (V2 후속, 선택 구현)
 
 **Request**
 ```json
@@ -541,14 +622,14 @@ curl -X POST https://ai.muro.internal/memory-search \
 
 ## 11. 통신 방향 요약
 
-전체 엔드포인트 11개 = BE → AI 10개 + AI → BE 1개.
+전체 엔드포인트 13개 = BE → AI 12개 + AI → BE 1개.
 
 ### 11.1 동기/비동기
 
 | 구분 | 건수 | 엔드포인트 |
 |---|---|---|
-| 동기 | 8 | context-recommend, playlist/save, photo-recommend, memory-search, balance/questions/generate, moderation/check, moderation/feedback, health |
-| 비동기 (202 반환) | 2 | embeddings/generate, reports/batch-generate |
+| 동기 | 9 | context-recommend, playlist/save, photo-recommend, memory-search, balance/questions/generate, balance/cluster-assign, moderation/check, moderation/feedback, health |
+| 비동기 (202 반환) | 3 | embeddings/generate, reports/batch-generate, balance/clusters/rebuild |
 | 콜백 (AI → BE) | 1 | internal/ai/report-ready |
 
 ### 11.2 기능별
@@ -560,16 +641,16 @@ curl -X POST https://ai.muro.internal/memory-search \
 | 기능3 사진 기반 추천 | 1 | 0 | 0 | 1 |
 | 기능4 임베딩 인덱싱 | 0 | 1 | 0 | 1 |
 | 기능5 기억 검색 | 1 | 0 | 0 | 1 |
-| 기능6 취향 투표 | 3 | 0 | 0 | 3 |
+| 기능6 취향 투표 | 4 | 1 | 0 | 5 |
 | 공통 health | 1 | 0 | 0 | 1 |
-| **합계** | **8** | **2** | **1** | **11** |
+| **합계** | **9** | **3** | **1** | **13** |
 
 ### 11.3 DB 접근
 
 | 구분 | 해당 기능 |
 |---|---|
 | DB 접근 없음 | 기능3, 기능6(문항 생성·모더레이션 체크) |
-| 읽기만 | 기능1, 기능5 |
-| 읽기 + 쓰기 | 기능2, 기능4, 기능6(피드백 접수) |
+| 읽기만 | 기능1, 기능5, 기능6(취향 클러스터 배정 — 유저 자물쇠 임베딩·클러스터 중심점 조회) |
+| 읽기 + 쓰기 | 기능2, 기능4, 기능6(클러스터 발견 배치 — 전체 임베딩 읽고 중심점 저장, 피드백 접수) |
 
 AI 서버는 세션·요청 상태를 갖지 않는다는 의미에서 무상태이며, 별도 데이터 저장소를 갖는 것과는 구분됩니다.
