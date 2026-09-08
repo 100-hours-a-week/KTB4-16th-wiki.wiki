@@ -77,7 +77,7 @@ AI팀이 FastAPI로 구현하는 **AI 서버의 API 명세서**입니다.
   "place": { "placeId": "pl_dongtan_cafe", "name": "동탄역 카페거리", "lat": 37.200, "lng": 127.075 },
   "weather": { "condition": "비", "temperature": 18 },
   "localTime": "2026-08-31T19:40:00+09:00",
-  "limit": 5
+  "limit": 3
 }
 ```
 
