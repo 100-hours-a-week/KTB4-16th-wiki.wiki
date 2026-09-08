@@ -4,50 +4,55 @@
 
 ## 이어지는 설계임을 먼저 밝힌다
 
-2단계에서 우리는 CI 도구를 도입하지 않기로 결정했다. 대신 PR 리뷰와 로컬 빌드 확인, 수동 태깅으로 통합 절차를 대체하기로 했다. 
+2단계에서 우리는 CI 도구를 도입하기로 결정했다. 
 
 ## [CD(지속적 배포) 파이프라인 설계] (목차)
 
-1. CD가 우리팀에 필요한가
-2. 대체 절차 설계 
-3. 배포 전략과 선택 근거
-4. 배포 검증 및 Rollback 설계
-5. 배포 보안 설계
-6. **현재 CD 구조가 가진 한계**
-7. 재검토 조건
+1. CD 도입 필요성
+2. CD 적용 방식 결정
+3. CD Pipeline 설계
+4. 배포 전략 결정
+5. 배포 검증 및 Rollback 설계
+6. 배포 보안 설계
+7. 현재 CD 구조가 가진 한계
 
-## 1. CD가 우리팀에 필요한가
+## 1. CD 도입 필요성
 
 CD는 흔히 두 가지 의미로 쓰인다. Atlassian은 Continuous Delivery를 "빌드와 테스트를 통과한 결과물을 언제든 배포할 수 있는 상태로 자동으로 준비해두되, 실제 프로덕션 반영은 사람이 최종 승인하는 방식"으로, Continuous Deployment를 "그 승인 절차마저 없애고 테스트를 통과하면 자동으로 프로덕션까지 반영되는 방식"으로 구분한다.
 
+- 하루 1~3번의 배포 요구를 만족시키기 위해 수동 배포를 진행한다면 배포 과정에서 개발자의 실수로 인한 오류가 발생할 수 있고 매번 수동 배포로 인한 배포 시간이 소요된다.
+- 2단계에서 이미 CI 도입이 결정된 상황에서 통합은 자동화하고 배포를 자동화하지 않는 것은 비효율적이라고 생각한다. 검증된 코드를 배포만 하면 되기 때문이다.
+- 또한 인프라 2명의 인원으로 CD 설계 및 구축을 하는 것은 매번 수동 배포를 통해 시간을 소요하는 것보다 시간적으로도 안정성의 문제로도 합리적인 선택이라고 생각한다.
+- 2단계에서 검토한 GitHub Actions 워크플로 뒤에 배포 단계만 추가하면 되므로 확장이 쉽다.
+
+최종 결정 : CD 도구 도입 (GitHub Actions)
+
 - 참고자료 : https://www.atlassian.com/continuous-delivery/principles/continuous-integration-vs-delivery-vs-deployment
+- 참고자료 : https://f-lab.kr/insight/ci-cd-and-agile-20260623
 
-2단계에서 이미 확인했듯, 우리는 테스트 코드가 없다. Continuous Deployment(사람 승인 없이 자동으로 프로덕션까지 반영)는 테스트를 통과하면 안전하다는 전제 자체가 우리에게는 성립하지 않는다. 애초에 완전 자동 배포를 목표로 두는 것은 우리 상황과 맞지 않다.
+## 2. CD 적용 방식 결정
 
-최종 결정 : CD 도구 미도입
+- Continuous Deployment 방식
+    - 운영 환경은 PR을 통한 승인이 되는 경우만 배포가 진행되기 때문에 추가적인 승인이 필요하지 않다고 판단했다.
+    - develop → main Pull Request가 승인되어 main 브랜치에 병합되면, main 브랜치의 Merge 이벤트를 기준으로 운영 배포 Workflow가 자동 실행된다.
 
-그래서 우리는 별도의 CD 도구를 도입하지 않고 VM 구조에서(2대) 수동으로 블루-그린과 유사한 절차를 수행하는 방식을 선택했다. 
+## 3. CD Pipeline 설계
 
-## 2. 대체 절차 설계
+CI/CD 아키텍처 다이어그램 
 
-구체적인 절차는 다음과 같다.
+<img width="2179" height="2720" alt="Image" src="https://github.com/user-attachments/assets/1afcb22a-b362-4d9d-bafe-444f3c0147ee" />
 
-1. 개발자가 새 버전 이미지를 build 후 Artifact Registry에 push 
-2. 현재 Standby VM에 새 이미지를 pull, docker compose up -d
-3. Standby VM에서 헬스체크 
-4. 문제 없으면 Nginx 연결을 새 버전이 올라간 VM으로 전환
-    1. 문제 발생 시, Active VM으로 다시 전환 (롤백)
-5. 트래픽이 넘어온 것을 확인한 뒤, 기존 Active였던 VM은 다음 배포를 위한 Standby로 전환
+VM에 SSH로 접속하여 컨테이너에 배포는 다음과 같이 이루어진다 
 
-- 수동 배포 승인 정책
-    - main branch를 대상으로 한 Pull Request가 승인 후 병합되어야함
-    - 개발 담당자가 주요 기능을 수동 테스트로 완료해야함
-    - 인프라 담당자가 새로운 환경변수나 시크릿이 생겼을 시 변경 여부를 확인해야함
-    - 인프라 담당자 1명이 배포를 승인해야함
-    - RollBack 준비 완료시
-- 이 절차는 완전히 자동화되어 있지 않기 때문에 사람이 매번 수행해야 하지만, 배포 빈도가 하루 1~3회 수준이라 인프라 담당자 2명이 번갈아 수행해도 무리가 없는 수준이라고 판단했다.
+1. 현재 Active/Standby 포트 판별 로직 실행
+2. Standby 컨테이너에 새 버전의 이미지 pull
+3. 배포 검증 (검증에 대한 설명은 5. 배포 검증 및 Rollback 설계 에서 다뤘습니다)
+4. 미리 작성해둔 Blue-Green Swich 파일 실행을 통한 전환 (Nginx 전환)
+5. 이전 Active VM 종료
 
-### **3. 배포 전략과 선택 근거**
+## **4. 배포 전략과 선택 근거**
+
+현재 가용성을 99.9% 보장하고 있기 때문에 짧은 다운타임은 허용되는 수준이지만, 하루 1~3회의 배포가 이뤄지기 때문에 배포 시간대와 사용자가 일반적으로 활동하는 시간대가 겹치지 않을거라는 보장을 할 수 없다. 또한 사용자가 서비스를 이용하지 못하게 된다면 서비스 신뢰도가 하락할 수 있고, 초기 사용자 이탈율이 증가할 수 있다. 그렇기 때문에 무중단 배포 전략 중 대표적인 3가지 전략을 비교하여 선택했다. 
 
 - Blue-Green
     - 최신 파일과 구버전 파일 2개 환경을 병렬로 운영하는 방식
@@ -62,21 +67,23 @@ CD는 흔히 두 가지 의미로 쓰인다. Atlassian은 Continuous Delivery를
     - 애플리케이션이 실행되는 동안 기존 버전도 계속 운영되므로 사용자에게 서비스 중단을 최소화
     - 점진적으로 변경사항을 배포하기 때문에, 문제가 발생했을 때 빠르게 이전 버전으로 되돌릴 수 있는 유연성을 제공
     - Docker Compose에서는 제공하지 않는 방식
-- 결론은 Blue-Green을 선택했다 선택한 이유는
-    1. 기존에 사용하기로 한 Nginx를 트래픽 전환에 활용하고, 문제가 발생하면 Nginx의 연결 대상을 기존 환경으로 되돌려 빠르게 Rollback할 수 있다.
-    2. 신규 버전을 사용자에게 노출하기 전에 실행 상태와 핵심 기능을 확인할 수 있다.
-    3. v1 기준 사용자가 많지 않아 일부 사용자에게 10%, 50%씩 배포하는 Canary 방식의 결과를 판단하기 어렵다.
-    4. Docker Compose는 Rolling Update를 기본적으로 제공하지 않으므로 수동 Blue-Green 방식이 더 단순하다.
+- 최종 선택 : Blue-Green
+    1. 기존에 사용하기로 한 Nginx를 트래픽 전환에 활용하고, 문제가 발생하면 Nginx의 연결 대상을 기존 환경으로 되돌려 빠르게 Rollback할 수 있다. IP를 아직 넘기기 전(4번 단계 이전)에 문제가 발견되면, Standby VM만 이전 상태로 되돌리면 되므로 사용자에게 영향이 없다.
+    2. IP를 넘긴 후(배포 완료 후) 문제가 발견되면, IP를 즉시 이전 Active VM(옛 버전이 그대로 떠 있는 상태)으로 되돌린다. 이미지를 다시 빌드하거나 git을 되돌릴 필요 없이, 방금 전환했던 IP를 원래대로 되돌리는 것만으로 이전 버전 서비스가 즉시 복구된다.
+    3. 신규 버전을 사용자에게 노출하기 전에 실행 상태와 핵심 기능을 확인할 수 있다.
+    4. v1 기준 사용자가 많지 않아 일부 사용자에게 10%, 50%씩 배포하는 Canary 방식의 결과를 판단하기 어렵다.
+    5. Docker Compose는 Rolling Update를 기본적으로 제공하지 않으므로 수동 Blue-Green 방식이 더 단순하다.
+
 - 참고자료 : https://velog.io/@takuya/ci-cd-testing-tools
 - 참고자료 : https://velog.io/@eeeasy-code/%EB%B0%B0%ED%8F%AC-%EC%A0%84%EB%9E%B5-%EC%A2%85%EB%A5%98-%EB%A1%A4%EB%A7%81-%EB%B8%94%EB%A3%A8-%EA%B7%B8%EB%A6%B0-%EC%B9%B4%EB%82%98%EB%A6%AC
 - 참고자료 : https://jay-ji.tistory.com/99
 
-### 4. 배포 검증 및 Rollback 설계
+### 5. 배포 검증 및 Rollback 설계
 
-- **Health Check / 배포 검증 기준**
 - Health Check
-    - 컨테이너가 Running 상태여도,  애플리케이션이 500이나 503 같은 에러 응답을 지속적으로 내보내는 상황이 생길 수 있다.
-    - 또한 초기 사용자 경험과 브랜드 신뢰도를 보호해야 한다. 출시 초기에는 대부분 신규 사용자이므로 첫 사용에서 500 오류를 경험하면 서비스에 다시 방문하지 않을 가능성이 있다. Health Check를 통해 최소한 실행 불가능한 버전이 사용자에게 노출되는 것을 방지한다.
+    - 컨테이너가 Running 상태인지 확인하는 검증 단계가 필요하다
+    - 서버의 비정상 상태를 신속하게 탐지해야 한다.
+    - 새 버전 배포 후 헬스체크가 통과된 경우에만 실제 트래픽을 유입시켜 오류를 방지한다.
 
 참고자료 : https://www.pwc.com/kr/ko/insights/industry-focus/voice-of-the-consumer-survey.html
 
@@ -95,9 +102,10 @@ CD는 흔히 두 가지 의미로 쓰인다. Atlassian은 Continuous Delivery를
     - v1 기준 사용자가 많지 않은 서비스에서 한 두건의 실패만 생겨도 Error Rate는 크게 변할 수 있다.
     - 그렇기에 초기에 Error Rate는 배포 검증 기준에는 불필요하다.
     - 참고자료 : https://sre.google/workbook/alerting-on-slos/#low-traffic-services-and-error-budget-alerting
+
 - Smoke Test
     - 특징
-        - 깊이 보단 넓이에 집중한다.
+        - 핵심 기능을 얕고 빠르게 검증하는 테스트
         - 복잡한 테스트를 생략하고, 핵심 기능만 점검한다.
             - v1 MVP 단계에서 핵심 기능이 동작하지 않는다면 핵심 가치를 제공할 수 없는 우리 서비스에서 다른 테스트를 더 해야할 이유가 없다.
         
@@ -110,73 +118,82 @@ CD는 흔히 두 가지 의미로 쓰인다. Atlassian은 Continuous Delivery를
 
 - Green 환경 검증 실패시
     - Nginx는 기존 Blue 환경을 계속 바라보도록 유지한다.
-    - 가용성을 위해 Green VM을 다시 Blue 환경으로 변경하고 트래픽을 전환한다.
     - Cloud Logging을 통해 실패 원인을 파악한다.
+    - 문제 수정 후 재배포한다.
     
 - Green 환경 트래픽 전환 후 장애 발견 시
-    - Nginx 내용과 Compose를 수정하여 이전 Blue 환경으로 되돌린다.
-    - nginx -t, Reload하여 사용자 트래픽을 기존 Blue 환경으로 다시 전환한다.
-    - 기존 Blue 환경의 Health Check와 핵심기능 Smoke Test를 수행하여 서비스가 정상적으로 복구되었는지 확인한다.
+    - 인프라 담당자가 GitHub Actions의 수동 Rollback Workflow를 실행한다.
+    - Rollback Workflow는 Active VM을 Blue 환경으로 변경하고,
+    - 이전 Blue 환경의 Health Check 및 핵심 기능 Smoke Test를 수행한다.
+    - 서비스 복구 후 Cloud Logging과 Green 컨테이너 로그를 통해 장애 원인을 분석한다.
+
 - 참고자료 : https://tech.hancom.com/automate-failover-with-health-check/
 - 참고자료 : https://momomooo.tistory.com/207
 - 참고자료 : https://velog.io/@yorange50/DOCKER-Docker-Compose-%EC%8B%A4%ED%96%89-%EC%88%9C%EC%84%9C%EC%99%80-Health-Check
 - 참고자료 : https://rupijun.tistory.com/entry/%EC%8A%A4%EB%AA%A8%ED%81%AC-%ED%85%8C%EC%8A%A4%ED%8A%B8-%EC%86%8C%ED%94%84%ED%8A%B8%EC%9B%A8%EC%96%B4-%ED%92%88%EC%A7%88-%EB%B3%B4%EC%A6%9D%EC%9D%98-%EC%B2%AB-%EB%B0%A9%EC%96%B4%EC%84%A0
 - 참고자료 : https://nrise.github.io/posts/smoke-test/
+- 참고자료 : https://www.jaenung.net/tree/46704
 
-#### 5. 배포 보안 설계
+## 6. 배포 보안 설계
 
-- SSH Key
-    - v1은 빠른 출시가 중요하고 배포 대상이 VM 2대이므로, 별도의 운영 계정을 여러 개 구성하지 않고 인프라팀 계정을 2명이 사용한다.
-- GCP IAM
+GCP IAM / Cloud Logging
+
 - Root 권한으로 팀원들이 공유하게 되면 아래와 같은 문제들이 생긴다
     - Access Key Github 노출 = 계정 탈취
     - 무제한 적인 액세스를 제공하기 때문에 인간의 실수로 나오는 문제가 인프라 전체를 위협
-        - VM 삭제, 종료등
+        - VM 삭제, 종료 등
     - 위와 같은 문제 들로 인해 Root 계정으로 모든 팀원들이 사용하면 안된다
-- 그렇기에 개발팀과 운영팀의 권한을 다르게 가져야한다.
+- 그렇기에 개발팀과 운영팀의 권한을 다르게 가져오는 것으로 결정했다.
 - 예시
     - 우리 서비스에서 자원 사용량은 정상인데 DB에 데이터 내용이 제대로 저장되지 않는 것과 같은 서버에 문제가 아닌 코드레벨에 문제가 생길 수 있다. 현재 인프라팀은 배포가 완료되었을때 문제가 생기면 개발팀에서 어떤 코드를 짰는지 인프라팀에서는 알기 어렵기 때문에 개발팀에서 해결해주어야 하는 문제들이 존재한다.
     - 응답 시간 및 리소스 활용률과 같은 성능 지표를 개발팀에서 확인하는 경우
     - 단일 요청이 애플리케이션에서 다양한 서비스와 구성요소를 거치는 과정을 확인해야 하는 경우
 - 그렇기에 개발팀에게 Cloud Logging에 접근할 수 있는 권한을 부여하여 개발팀이 배포가 완료된 후 개발 코드단에서 문제가 있는지 확인하고 확인되면 인프라팀에게 롤백을 요청한다던지와 같은 일을 해야함(책임 분리)
-- 그렇기에 Cloud Logging을 사용할 수 있는 최소권한의 IAM을 개발팀에게 부여하기로 결정함
+- 그렇기에 Cloud Logging을 사용할 수 있는 최소권한의 IAM을 개발팀에게 부여하기로 결정했다.
 
 - 참고자료 : https://cloud.google.com/products/observability/pricing?hl=ko
 - 참고자료 : https://blog.naver.com/classmethodkr/224095701043
 - 참고자료 : https://cloud.google.com/discover/what-is-application-monitoring?hl=ko
 - 참고자료 : https://www.youtube.com/watch?v=pDg7qxQMNFo&t=94s
 
-- Registry Credential
-    - 레지스트리 권한은 인프라팀에서 관리하기로 결정했다.
-    - 개발팀에는 Registry 권한을 부여하지 않는다. 개발팀은 GitHub에 코드를 병합하고, 인프라팀이 승인된 코드를 이용하여 Image Build와 Push를 수행해야하고,  Registry의 Image는 실제 운영환경에 배포되는 최종 Artifact이므로 잘못 변경되거나 삭제되면 배포와 Rollback에 직접적인 영향을 준다.
-    - 개발팀에 Image Push와 삭제 권한까지 부여하면 실수로 기존 Image Tag를 덮어쓰거나 Rollback에 필요한 Image를 삭제하는 휴먼 에러가 발생할 수 있다.
-    
-- Application Secret
-    - GCP secret manager를 사용하기로 했다.
-    - 우리 서비스는 DB 비밀번호와 외부 API Key가 유출될 경우 사용자 데이터 손상 우려와 외부 API 비용을 악용하여 피해가 발생할 수 있으므로 최소 수준의 Secret 관리가 필요하다.
-    - 이미 GCP를 사용하고 있어 Compute Engine 서비스 계정과 IAM 을 그대로 사용할 수 있고, 별도의 Vault을 도입할 때 얻는 이익보다 관리 대상과 인증 과정이 늘어나는 부담이 크므로 GCP Secret Manager를 사용하려고 한다.
-    - 참고자료 : https://soondububu.tistory.com/58
-    - 참고자료 : https://cloud.google.com/security/products/secret-manager?hl=ko#features
-    - 참고자료 : https://rang-dev.tistory.com/26
-    - 참고자료 : https://docs.cloud.google.com/secret-manager/docs/authentication
+Secret (API Key, Access Token, SSH Key 등의 민감 정보)
 
-#### **6. 현재 CD 구조가 가진 한계**
+- GitHub Actions 도입을 결정지었기 때문에, GitHub Secrets 를 사용하기로 했다. 추후 서비스가 크게 성장하여 강력한 보안이 필요하게 된다면 보안 관련 서드 파티들을 검토할 예정이다.
+    - 별도의 복잡한 인증 도구(Vault 등)를 설치할 필요 없이, 워크플로 YAML 파일에서 ${{ secrets.MY_SECRET_NAME }} 형식으로 즉시 호출할 수 있다.
+- 우리 서비스는 DB 비밀번호와 외부 API Key가 유출될 경우 사용자 데이터 손상 우려와 외부 API 비용을 악용하여 피해가 발생할 수 있으므로 Secret 관리가 필요하다.
+- 코드 저장소에서는 민감 정보를 완전히 제거하고, 배포 과정에서만 안전하게 주입하도록 설계했다.
+- 참고자료 : https://docs.github.com/ko/get-started/learning-to-code/storing-your-secrets-safely
+- 참고자료 : https://eonhwa-theme.tistory.com/222
 
-- 휴먼 에러 발생 가능성
-    - 잘못된 Image Tag를 선택하거나, Blue와 Green 환경을 헷갈려 잘못 설정하거나, Nginx 연결 대상을 잘못 변경할 수 있다.
-    - 이를 줄이기 위해 배포할 Semantic Version, Secret Version, 현재 활성 환경과 Rollback 대상 환경을 배포 체크리스트에 기록해야 한다.
-- 배포 빈도가 증가하면 운영 부담이 커진다
-    - 현재는 VM 2대와 인프라 담당자 2명으로 관리할 수 있지만, 하루 1~3회 + Hotfix 배포가 많아지면 동일한 작업을 반복해야 한다.
-    - 또한 배포 대상 VM과 서비스가 증가하면 수동 방식이 배포 속도가 더욱 늦춰진다.
-- 수동 검증만으로 모든 오류를 발견하기 어렵다.
-    - 현재는 백엔드 테스트 코드와 CI가 없으므로 Health Check와 Smoke Test를 중심으로 신규 버전을 검증한다. 핵심 기능의 실행 여부는 확인할 수 있지만, 특정 입력이나 예외 상황에서 발생하는 오류는 발견하기 어려울 수 있다.
-- Secret 변경 시 컨테이너를 다시 배포해야 한다
-    - Secret Manager의 값을 배포 시점에 환경변수로 주입하므로 이미 실행 중인 컨테이너에는 변경된 Secret이 자동 반영되지 않는다. 예시로 DB 비밀번호나 외부 API Key가 변경되면 다시 배포를 진행해야하는 번거로움이 생길 수 있다.
+## 7. 현재 CD 구조가 가진 한계
 
-## 7. 재검토 조건
+1. 제한된 배포 검증 범위
 
-아래 조건이 충족되면 CD 파이프라인 도입을 다시 검토한다.
+현재는 Health Check, HTTP 응답 검증 및 핵심 기능 Smoke Test를 중심으로 신규 버전을 검증한다. 이 방식은 애플리케이션이 실행되고 주요 기능이 동작하는지는 빠르게 확인할 수 있지만 다음 문제까지 검증하기는 어렵다.
 
-- VM 대수가 늘어나, 수동 배포를 하는 과정에 드는 시간이 늘어나고 위험부담이 커질 때
-- 배포 빈도가 하루 3회를 넘어서, 인프라 담당자 2명이 매번 수동으로 헬스체크와 VM 전환을 수행하는 것이 부담되는 시점
-- 2단계에서 정의한 CI 재검토 조건이 충족되어 CI 파이프라인을 실제로 구축하게 되는 시점. 1번(CI가 왜 필요한가)에서 말한 것과 같은 관점에서 CI가 생기면 그 뒤에 CD를 붙이는 것이 자연스러운 다음 단계가 된다.
+- 특정 입력에서만 발생하는 오류
+- 동시 요청에서 발생하는 데이터 정합성 문제
+- 서비스 간 API 호환성 문제
+- 외부 API 지연이나 장애에 따른 영향
+- 트래픽 증가에 따른 성능 저하
+
+기능과 외부 연동 대상이 증가하면 Smoke Test 대상도 계속 늘어난다. 모든 기능을 Smoke Test에 포함하면 배포 시간이 길어지고, 일부 기능만 검사하면 검증되지 않은 기능에서 장애가 발생할 수 있다. 따라서 서비스 성장 시에는 핵심 비즈니스 로직에 대한 단위 테스트, 통합 테스트, API Contract Test 및 주요 사용자 경로에 대한 E2E Test를 CI 단계에 점진적으로 추가해야 한다.
+
+참고 자료 :  https://blog.pages.kr/3920
+
+1. 롤백에 따른 복구 지연
+    - 현재는 트래픽 전환 후 장애가 발견되면 인프라 담당자가 GitHub Actions의 수동 Rollback Workflow를 실행한다. 이 방식은 v1에서는 단순하지만 다음과 같은 한계가 있다.
+        - 담당자가 장애를 발견하기 전까지 복구가 시작되지 않는다.
+        - 야간이나 담당자 부재 시 복구가 지연될 수 있다.
+        - 로그를 확인하고 롤백 여부를 판단하는 시간이 필요하다.
+    - 롤백하는 과정을 자동화하지 않으면 수동 프로세스에서 오류가 발생할 수 있고, 복구 시간이 지연된다.
+    - 그렇기에 모니터링을 통한 롤백을 자동화 해야하는걸 고려해야한다.
+
+참고 자료 : https://momentnote.dev/deploy-rollback-strategy/
+
+참고 자료 : https://docs.aws.amazon.com/ko_kr/wellarchitected/latest/framework/ops_mit_deploy_risks_auto_testing_and_rollback.html
+
+1. 추후 Kubernetes를 도입하는 경우, Kubernetesd의 확장성, 탄력성, 관리 편의성 등을 활용하기 위해서는 새로운 CI/CD 환경이 필요하다.
+2. 팀 규모가 커져 수십, 수백 명의 개발자가 동시에 코드를 머지하면 배포 파이프라인에 병목이 생긴다. 앞선 배포가 끝날 때까지 다음 배포가 대기해야 하므로 개발 생산성이 크게 떨어진다.
+3. PR이 승인되고 main 브랜치에 병합되고 나서야 CD 워크플로우가 실행되기 때문에 개발하고 배포하는 시간이 지체된다.
+4. 파일 하나만 수정해도 전체 테스트가 실행되기 때문에 낭비가 발생한다.
