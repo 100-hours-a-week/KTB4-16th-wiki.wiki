@@ -19,7 +19,7 @@ AI팀이 FastAPI로 구현하는 **AI 서버의 API 명세서**입니다.
 ```json
 "track":   { "title": "밤편지", "artist": "아이유", "spotifyUri": "spotify:track:xxxx", "albumArtUrl": "https://..." }
 "place":   { "placeId": "pl_dongtan_cafe", "name": "동탄역 카페거리", "lat": 37.200, "lng": 127.075 }
-"weather": { "condition": "흐림", "temperature": 21 }
+"weather": { "condition": "CLOUDY", "temperature": 21 }   // condition: SUNNY | CLOUDY | RAIN | SNOW
 "mood":    { "valence": 0.4, "arousal": -0.2 }   // 각 -1.0~1.0
 ```
 
@@ -33,6 +33,7 @@ AI팀이 FastAPI로 구현하는 **AI 서버의 API 명세서**입니다.
 | 이미지 CDN | `https://cdn.muro.app` | S3/CloudFront 설정 시 |
 | 엔드포인트 경로 | `/photo-recommend` | 백엔드팀 협의 후 |
 | `mood` 필드 스키마 | `valence`/`arousal` | 화면 UI 확정 시 |
+| `weather.condition` 값 목록 | `SUNNY`/`CLOUDY`/`RAIN`/`SNOW` | 외부 날씨 API 응답값 매핑표 확정 시 (필요시 세분화) |
 
 `u_1044`, `rec_1029`, `moderation-v1.2` 같은 값은 예시입니다.
 
@@ -77,9 +78,9 @@ AI팀이 FastAPI로 구현하는 **AI 서버의 API 명세서**입니다.
   "requestId": "req_ctx_5521",
   "userId": "u_1044",
   "place": { "placeId": "pl_dongtan_cafe", "name": "동탄역 카페거리", "lat": 37.200, "lng": 127.075 },
-  "weather": { "condition": "비", "temperature": 18 },
+  "weather": { "condition": "RAIN", "temperature": 18 },
   "localTime": "2026-08-31T19:40:00+09:00",
-  "limit": 5
+  "limit": 3
 }
 ```
 
@@ -87,8 +88,8 @@ AI팀이 FastAPI로 구현하는 **AI 서버의 API 명세서**입니다.
 |---|---|---|---|
 | requestId | string | Y | 클라이언트 발급. 새로고침 시 이전 응답 폐기 판단용 |
 | userId | string | Y | 개인 히스토리 조회용 |
-| place | place | Y | 없으면 위치·지역 신호 제외 |
-| weather | weather | Y | 없으면 날씨 신호 제외 |
+| place | Place | Y | |
+| weather | Weather | Y | `condition`은 외부 날씨 API 응답을 `SUNNY`/`CLOUDY`/`RAIN`/`SNOW` 중 하나로 정규화해 전달(백엔드 책임) |
 | localTime | string | Y | 오프셋 포함. 시간대 구간화에 사용 |
 | limit | int | N | 기본 5 |
 
@@ -142,13 +143,15 @@ AI팀이 FastAPI로 구현하는 **AI 서버의 API 명세서**입니다.
 { "playlistUrl": "https://open.spotify.com/playlist/zzzz", "platform": "spotify" }
 ```
 
-**에러** — 폴백 없이 에러를 그대로 반환합니다.
+**에러** — 성공으로 위장하는 폴백 없이 실패를 그대로 알립니다. 다만 **Spotify의 원본 에러
+메시지(영어, 내부 코드 포함)를 그대로 노출하지 않고, 우리 공통 에러 포맷(`{code, message,
+field}`)으로 정규화해 반환합니다.**
 
 | 상황 | 응답 |
 |---|---|
-| OAuth 미연동·만료 | `401 SPOTIFY_NOT_LINKED` |
-| Free 계정인데 platform=spotify | `403 PREMIUM_REQUIRED` |
-| 외부 API 장애 | `503 UPSTREAM_UNAVAILABLE` |
+| OAuth 미연동·만료 | `401 SPOTIFY_NOT_LINKED` — `message: "스포티파이 계정 연동이 필요해요."` |
+| Free 계정인데 platform=spotify | `403 PREMIUM_REQUIRED` — `message: "이 기능은 Spotify Premium 계정에서만 사용할 수 있어요."` |
+| 외부 API 장애 | `503 UPSTREAM_UNAVAILABLE` — `message: "지금 스포티파이와 통신이 원활하지 않아요. 잠시 후 다시 시도해주세요."` |
 
 ---
 
@@ -198,8 +201,9 @@ AI팀이 FastAPI로 구현하는 **AI 서버의 API 명세서**입니다.
 | 필드 | 설명 |
 |---|---|
 | moodDistribution[].quadrant | `CALM` / `EXCITED` / `RELAXED` / `LONGING`. 저장된 `valence`/`arousal`에서 집계 시점에 파생 |
+| moodDistribution[].ratio | 0~1 double. % 변환은 클라이언트가 수행 |
 | photoCategoryDistribution[].category | 고정 카테고리 + `미분류` |
-| ratio | 0~1 double. % 변환은 클라이언트가 수행 |
+| photoCategoryDistribution[].ratio | 0~1 double. % 변환은 클라이언트가 수행 |
 
 - 분류 신뢰도가 임계치 미만인 사진은 `미분류`로 집계합니다(FR-018).
 - 최소 자물쇠 개수 제한 없음. 1건이어도 생성합니다.
@@ -211,7 +215,7 @@ AI팀이 FastAPI로 구현하는 **AI 서버의 API 명세서**입니다.
 { "year": 2026, "month": 8, "userIds": ["u_1044", "u_2001"], "generatedAt": "2026-09-01T00:10:00Z" }
 ```
 
-백엔드가 `REPORT_READY` 알림함 항목을 생성합니다. 토스트는 띄우지 않습니다.
+백엔드가 `REPORT_READY` 알림함 항목을 생성합니다.
 
 ---
 
@@ -232,7 +236,7 @@ AI팀이 FastAPI로 구현하는 **AI 서버의 API 명세서**입니다.
 | 필드 | 타입 | 필수 | 설명 |
 |---|---|---|---|
 | imageUrl | string | Y | JPEG·PNG만 지원 |
-| place | place | N | 폴백(지역 인기곡)에 사용. 없으면 폴백 시 `tracks: []` |
+| place | Place | N | 폴백(지역 인기곡)에 사용. 없으면 폴백 시 `tracks: []` |
 
 **Response 200**
 ```json
@@ -290,10 +294,10 @@ AI팀이 FastAPI로 구현하는 **AI 서버의 API 명세서**입니다.
 | recordId | string | Y | — |
 | userId | string | Y | — |
 | photoUrl | string | Y | — |
-| track | track | Y | — |
+| track | Track | Y | — |
 | comment | string | N | `null`이면 텍스트 임베딩 단계 생략 |
-| mood | mood | Y | — |
-| place | place | Y | — |
+| mood | Mood | Y | — |
+| place | Place | Y | — |
 | createdAt | string | Y | — |
 
 > 사진은 자물쇠 생성 시 필수 항목이므로 `photoUrl`은 항상 값이 있습니다.
@@ -347,7 +351,7 @@ AI팀이 FastAPI로 구현하는 **AI 서버의 API 명세서**입니다.
 |---|---|---|
 | answerText | string | 검색된 기록의 곡·시기·코멘트를 종합해 LLM이 생성. `matchedRecords`에 담긴 내용만 근거로 사용하며, 그 외 내용은 언급하지 않음 |
 | matchedRecords | array | 실제 DB에 존재하고 유사도 임계치를 넘긴 것만 |
-| similarityScore | double | 0~1. 사진·음악·코멘트 세 벡터 유사도의 가중 합. 사진은 CLIP 공간이라 질문을 CLIP 텍스트 인코더로 따로 인코딩해 비교 |
+| matchedRecords[].similarityScore | double | 0~1. 사진·음악·코멘트 세 벡터 유사도의 가중 합. 사진은 CLIP 공간이라 질문을 CLIP 텍스트 인코더로 따로 인코딩해 비교 |
 | retryCount | int | 규칙 기반 필터 완화로 재검색한 횟수. 0이면 첫 시도에 성공. 디버깅·품질 평가용 |
 
 **에러 / 빈 결과**
@@ -573,7 +577,7 @@ curl -X POST https://ai.muro.internal/context-recommend \
     "requestId": "req_ctx_5521",
     "userId": "u_1044",
     "place": { "placeId": "pl_dongtan_cafe", "name": "동탄역 카페거리", "lat": 37.200, "lng": 127.075 },
-    "weather": { "condition": "비", "temperature": 18 },
+    "weather": { "condition": "RAIN", "temperature": 18 },
     "localTime": "2026-08-31T19:40:00+09:00",
     "limit": 3
   }'
