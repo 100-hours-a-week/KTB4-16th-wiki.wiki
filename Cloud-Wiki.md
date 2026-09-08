@@ -724,4 +724,5 @@ IDC 공간 임대 | 월 150만원 | 서울 기준
 </ul>
 <!-- notionvc: 3820338d-0214-4a6d-a7fc-ceeb125c792f -->
 
-<a href="https://drive.google.com/file/d/1iID0Lure6y0DPc3RgmD8OmomJ2IZ2l_K/view?usp=sharing">v1 아키텍처</a>
+<h3>인프라 아키텍처</h3>
+[v1 diagram.drawio](https://github.com/user-attachments/files/31943539/v1.diagram.drawio)
