@@ -78,7 +78,7 @@ flowchart TD
 | 텍스트 출력 파서 | `StrOutputParser` | 생성 단계 answerText, RECAP 요약, 문항 텍스트 |
 | 재시도 | `Runnable.with_retry()` | Claude API 타임아웃·레이트리밋 대응 |
 
-**Langchain 선택 이유**
+**Langchain 이외의 것들을 쓰지 않는 이유**
 
 | 안 쓰는 것 | 이유 |
 |---|---|
