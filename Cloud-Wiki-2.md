@@ -187,9 +187,9 @@ feature | 기능 개발 브랜치 | develop | Pull Request
 </li>
 </ul>
 <h2>4. CI Pipeline 설계</h2>
-<p><img src="attachment:8311ad92-58a5-4f3a-979f-e35a868ff786:%E1%84%89%E1%85%B3%E1%84%8F%E1%85%B3%E1%84%85%E1%85%B5%E1%86%AB%E1%84%89%E1%85%A3%E1%86%BA_2026-09-07_%E1%84%8B%E1%85%A9%E1%84%92%E1%85%AE_7.38.47.png" alt="스크린샷 2026-09-07 오후 7.38.47.png"></p>
-<p><img src="attachment:d533dc82-6556-4ca6-90de-e57082cab88d:%E1%84%89%E1%85%B3%E1%84%8F%E1%85%B3%E1%84%85%E1%85%B5%E1%86%AB%E1%84%89%E1%85%A3%E1%86%BA_2026-09-07_%E1%84%8B%E1%85%A9%E1%84%92%E1%85%AE_7.42.04.png" alt="스크린샷 2026-09-07 오후 7.42.04.png"></p>
-<p><img src="attachment:9fb6a917-d46e-45d8-b4d8-128305f2b278:%E1%84%89%E1%85%B3%E1%84%8F%E1%85%B3%E1%84%85%E1%85%B5%E1%86%AB%E1%84%89%E1%85%A3%E1%86%BA_2026-09-07_%E1%84%8B%E1%85%A9%E1%84%92%E1%85%AE_7.43.26.png" alt="스크린샷 2026-09-07 오후 7.43.26.png"></p>
+<img width="516" height="543" alt="Image" src="https://github.com/user-attachments/assets/a5ce100d-85b6-488d-b66a-f1e7a7c01cee" />
+<img width="490" height="239" alt="Image" src="https://github.com/user-attachments/assets/494a04e0-81e7-47df-8804-51f9997dc892" />
+<img width="503" height="380" alt="Image" src="https://github.com/user-attachments/assets/f8117aad-c696-43b1-9607-d52703ba0f00" />
 <ul>
 <li>
 <p>트리거는 각 브랜치 단위(Frontend / Backend / AI Server ) 로 나눠서 불필요한 전체 빌드를 막는다.</p>
