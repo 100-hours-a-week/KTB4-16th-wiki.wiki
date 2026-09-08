@@ -40,7 +40,7 @@ CD는 흔히 두 가지 의미로 쓰인다. Atlassian은 Continuous Delivery를
 
 CI/CD 아키텍처 다이어그램 
 
-<img width="2179" height="2720" alt="Image" src="https://github.com/user-attachments/assets/1afcb22a-b362-4d9d-bafe-444f3c0147ee" />
+<img width="50%" alt="Image" src="https://github.com/user-attachments/assets/1afcb22a-b362-4d9d-bafe-444f3c0147ee" />
 
 VM에 SSH로 접속하여 컨테이너에 배포는 다음과 같이 이루어진다 
 
