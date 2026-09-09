@@ -157,7 +157,7 @@
 <li>Spotify/YouTube에 저장: 평균 0.4회 (추천받은 사용자 중 약 40%만 실제로 저장한다고 가정)</li>
 <li><strong>소계: 약 1.4회 (쓰기 0.4회)</strong></li>
 </ul>
-<h3>예상 트래픽 (평상시, ACU 28명 기준)</h3>
+<h3>예상 트래픽 (평상시)</h3>
 <ul>
 <li><strong>RPS(Requests Per Second) : 1.1 RPS</strong>
 <ul>
@@ -170,7 +170,7 @@
 </ul>
 </li>
 </ul>
-<h3>예상 Peak Traffic (피크 시간대, MCU 84명 기준)</h3>
+<h3>예상 Peak Traffic (피크 시간대)</h3>
 <ul>
 <li><strong>RPS(Requests Per Second) : 3.4 RPS</strong>
 <ul>
