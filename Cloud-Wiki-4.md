@@ -333,7 +333,7 @@ RPS | P95 응답시간 | 에러율 | CPU 사용률 | 판정
 <li>
 <p>신규 Instance가 추가되었을 때 어떻게 Traffic을 받을 수 있는가?</p>
 <ul>
-<li>현재 구조로는 LB에 MIG 백엔드 서비스를 연결하고, 인스턴스가 추가가 필요하게 되면 관리자가 MIG의 목표 크기를 수동으로 증가시키고, 기존 Instance와 동일한 Instance Template을 이용하여 수동으로 신규 VM을 생성한다. 애플리케이션이 초기화되는 동안에는 Health Check에 성공하지 못하므로 사용자 트래픽이 전달되지 않는다. 그 다음 애플리케이션이 실행되고 Health Check에 성공하면 Load Balancer가 신규 Instance를 자동으로 포함한다.</li>
+<li>현재 구조로는 LB에 MIG 백엔드 서비스를 연결한다음 인스턴스를 추가하게 되면 관리자가 MIG의 목표 크기를 수동으로 증가시키고, 기존 Instance와 동일한 Instance Template을 이용하여 수동으로 신규 VM을 생성한다. 애플리케이션이 초기화되는 동안에는 Health Check에 성공하지 못하므로 사용자 트래픽이 전달되지 않는다. 그 다음 애플리케이션이 실행되고 Health Check에 성공하면 Load Balancer가 신규 Instance를 자동으로 포함한다.</li>
 </ul>
 </li>
 <li>
