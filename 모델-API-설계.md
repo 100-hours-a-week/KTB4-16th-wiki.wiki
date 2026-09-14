@@ -45,18 +45,18 @@ AI팀이 FastAPI로 구현하는 **AI 서버의 API 명세서**입니다.
 
 | # | 엔드포인트 | 메서드 | 기능 | 동기/비동기 |
 |---|---|---|---|---|
-| 1 | `/ai/context-recommend` | POST | 기능1 상황 맞춤 추천 | 동기 |
-| 2 | `/ai/playlist/save` | POST | 기능1 플레이리스트 저장 | 동기 |
-| 3 | `/ai/reports/batch-generate` | POST | 기능2 RECAP 배치 생성 | 비동기 |
-| 4 | `/ai/photo-recommend` | POST | 기능3 사진 기반 추천 | 동기 |
-| 5 | `/ai/embeddings/generate` | POST | 기능4 임베딩 인덱싱 | 비동기 |
-| 6 | `/ai/memory-search` | POST | 기능5 기억 검색 | 동기 |
-| 7 | `/ai/balance/clusters/rebuild` | POST | 기능6 취향 클러스터 발견 (배치) | 비동기 |
-| 8 | `/ai/balance/questions/generate` | POST | 기능6 문항 생성 (클러스터별 배치) | 동기 |
-| 9 | `/ai/balance/cluster-assign` | POST | 기능6 취향 클러스터 배정 | 동기 |
-| 10 | `/ai/moderation/check` | POST | 기능6 유해성 판정 | 동기 |
-| 11 | `/ai/moderation/feedback` | POST | 기능6 오탐 신고 (V2 후속) | 동기 |
-| 12 | `/ai/health` | GET | 상태 확인 | 동기 |
+| 1 | `/api/context-recommend` | POST | 기능1 상황 맞춤 추천 | 동기 |
+| 2 | `/api/playlist/save` | POST | 기능1 플레이리스트 저장 | 동기 |
+| 3 | `/api/reports/batch-generate` | POST | 기능2 RECAP 배치 생성 | 비동기 |
+| 4 | `/api/photo-recommend` | POST | 기능3 사진 기반 추천 | 동기 |
+| 5 | `/api/embeddings/generate` | POST | 기능4 임베딩 인덱싱 | 비동기 |
+| 6 | `/api/memory-search` | POST | 기능5 기억 검색 | 동기 |
+| 7 | `/api/balance/clusters/rebuild` | POST | 기능6 취향 클러스터 발견 (배치) | 비동기 |
+| 8 | `/api/balance/questions/generate` | POST | 기능6 문항 생성 (클러스터별 배치) | 동기 |
+| 9 | `/api/balance/cluster-assign` | POST | 기능6 취향 클러스터 배정 | 동기 |
+| 10 | `/api/moderation/check` | POST | 기능6 유해성 판정 | 동기 |
+| 11 | `/api/moderation/feedback` | POST | 기능6 오탐 신고 (V2 후속) | 동기 |
+| 12 | `/api/health` | GET | 상태 확인 | 동기 |
 
 ### AI → BE 콜백
 
@@ -70,7 +70,7 @@ AI팀이 FastAPI로 구현하는 **AI 서버의 API 명세서**입니다.
 
 ## 3. 기능1 — 상황 맞춤 추천
 
-### 3-1. POST /ai/context-recommend
+### 3-1. POST /api/context-recommend
 
 **Request**
 ```json
@@ -124,7 +124,7 @@ AI팀이 FastAPI로 구현하는 **AI 서버의 API 명세서**입니다.
 | 개인 히스토리 없음 | `200` + `recommendationBasis: "REGIONAL"` |
 | 개인·지역 데이터 모두 없음 | `200` + `recommendationBasis: "GENERIC"` |
 
-### 3-2. POST /ai/playlist/save
+### 3-2. POST /api/playlist/save
 
 **Request**
 ```json
@@ -157,7 +157,7 @@ field}`)으로 정규화해 반환합니다.**
 
 ## 4. 기능2 — RECAP 리포트
 
-### 4-1. POST /ai/reports/batch-generate
+### 4-1. POST /api/reports/batch-generate
 
 월 1회 스케줄러가 호출합니다. 사용자 조회 경로에는 없습니다.
 
@@ -221,7 +221,7 @@ field}`)으로 정규화해 반환합니다.**
 
 ## 5. 기능3 — 사진 기반 추천
 
-### 5-1. POST /ai/photo-recommend
+### 5-1. POST /api/photo-recommend
 
 업로드 완료 후 호출되므로 이미지 URL을 받습니다(바이너리 아님).
 
@@ -271,7 +271,7 @@ field}`)으로 정규화해 반환합니다.**
 
 ## 6. 기능4 — 임베딩 인덱싱
 
-### 6-1. POST /ai/embeddings/generate
+### 6-1. POST /api/embeddings/generate
 
 `POST /records` 성공 후 백엔드가 후속 호출합니다. 자물쇠 저장 응답을 막지 않습니다.
 
@@ -319,7 +319,7 @@ field}`)으로 정규화해 반환합니다.**
 
 ## 7. 기능5 — 기억 검색
 
-### 7-1. POST /ai/memory-search
+### 7-1. POST /api/memory-search
 
 **Request**
 ```json
@@ -371,7 +371,7 @@ field}`)으로 정규화해 반환합니다.**
 AI가 관여하는 지점은 **취향 클러스터 발견**·**문항 생성**·**취향 클러스터 배정**·**모더레이션 체크** 네 곳입니다.
 대기열 카운트·그룹 완성 판단·채팅방 개설·알림 생성은 백엔드 영역입니다.
 
-### 8-1. POST /ai/balance/clusters/rebuild
+### 8-1. POST /api/balance/clusters/rebuild
 
 운영·배치용(예: 주 1회 스케줄러). RECAP 배치 생성(4-1절)과 같은 패턴입니다 — 전체 유저
 임베딩(기능4 자산 재사용)을 K-means로 군집화해 클러스터를 새로 발견하고, 각 클러스터의
@@ -401,7 +401,7 @@ AI가 관여하는 지점은 **취향 클러스터 발견**·**문항 생성**·
 콜백 없음 — 클러스터는 기능4 임베딩과 같은 내부 자산이라 완료를 알릴 대상이 없습니다.
 새로 생긴 클러스터에 문항이 아직 없다면, 8-2를 이어서 클러스터별로 호출해 채웁니다.
 
-### 8-2. POST /ai/balance/questions/generate
+### 8-2. POST /api/balance/questions/generate
 
 운영·배치용. 사용자 요청으로 호출되지 않습니다. 클러스터별로 호출합니다 — `clusterId`·
 `clusterLabel`은 8-1의 결과에서 가져옵니다.
@@ -431,7 +431,7 @@ AI가 관여하는 지점은 **취향 클러스터 발견**·**문항 생성**·
 `clusterId`만 생성합니다. 백엔드는 문항 저장 시 `clusterId`도 함께 저장해, 나중에
 같은 클러스터 안에서만 문항을 꺼내 쓸 수 있게 합니다.
 
-### 8-3. POST /ai/balance/cluster-assign
+### 8-3. POST /api/balance/cluster-assign
 
 사용자가 취향 투표 화면을 열 때마다 호출합니다. **클러스터 소속을 저장해두지 않고 매번
 그 순간 데이터로 다시 계산합니다** — 자물쇠가 계속 쌓이면서 취향이 바뀔 수 있기 때문입니다.
@@ -470,7 +470,7 @@ AI가 관여하는 지점은 **취향 클러스터 발견**·**문항 생성**·
 같은 날 재요청 시 다른 문항이 나올 수 있는지는 백엔드가 관리합니다 — AI 서버는
 매번 다시 계산할 뿐, "오늘 이미 무엇을 보여줬는지"는 기억하지 않습니다.
 
-### 8-4. POST /ai/moderation/check
+### 8-4. POST /api/moderation/check
 
 `POST /chat/rooms/{roomId}/messages`의 **동기 게이트**입니다.
 통과하지 못한 메시지는 저장·전송되지 않습니다.
@@ -510,7 +510,7 @@ AI가 관여하는 지점은 **취향 클러스터 발견**·**문항 생성**·
 
 > 다른 기능과 반대로 **fail-safe**입니다. 실패 시 통과시키지 않고 차단합니다.
 
-### 8-5. POST /ai/moderation/feedback (V2 후속, 선택 구현)
+### 8-5. POST /api/moderation/feedback (V2 후속, 선택 구현)
 
 **Request**
 ```json
@@ -532,7 +532,7 @@ AI가 관여하는 지점은 **취향 클러스터 발견**·**문항 생성**·
 
 ---
 
-## 9. 공통 — GET /ai/health
+## 9. 공통 — GET /api/health
 
 로드밸런서·모니터링용.
 
@@ -547,7 +547,7 @@ AI가 관여하는 지점은 **취향 클러스터 발견**·**문항 생성**·
 
 ### 기능3 사진 기반 추천
 ```bash
-curl -X POST https://ai.muro.internal/ai/photo-recommend \
+curl -X POST https://ai.muro.internal/api/photo-recommend \
   -H "Content-Type: application/json" \
   -H "X-Internal-Token: ${AI_INTERNAL_TOKEN}" \
   -d '{
@@ -570,7 +570,7 @@ curl -X POST https://ai.muro.internal/ai/photo-recommend \
 
 ### 기능1 상황 맞춤 추천
 ```bash
-curl -X POST https://ai.muro.internal/ai/context-recommend \
+curl -X POST https://ai.muro.internal/api/context-recommend \
   -H "Content-Type: application/json" \
   -H "X-Internal-Token: ${AI_INTERNAL_TOKEN}" \
   -d '{
@@ -597,7 +597,7 @@ curl -X POST https://ai.muro.internal/ai/context-recommend \
 
 ### 기능6 모더레이션 통과
 ```bash
-curl -X POST https://ai.muro.internal/ai/moderation/check \
+curl -X POST https://ai.muro.internal/api/moderation/check \
   -H "Content-Type: application/json" \
   -H "X-Internal-Token: ${AI_INTERNAL_TOKEN}" \
   -d '{ "requestId": "req_88213", "roomId": "rm_55", "userId": "u_1044",
@@ -609,7 +609,7 @@ curl -X POST https://ai.muro.internal/ai/moderation/check \
 
 ### 기능5 기억 검색 — 결과 없음
 ```bash
-curl -X POST https://ai.muro.internal/ai/memory-search \
+curl -X POST https://ai.muro.internal/api/memory-search \
   -H "Content-Type: application/json" \
   -H "X-Internal-Token: ${AI_INTERNAL_TOKEN}" \
   -d '{ "userId": "u_1044", "queryText": "눈 오던 날 부산에서 들었던 노래" }'
@@ -632,8 +632,8 @@ curl -X POST https://ai.muro.internal/ai/memory-search \
 
 | 구분 | 건수 | 엔드포인트 |
 |---|---|---|
-| 동기 | 9 | ai/context-recommend, ai/playlist/save, ai/photo-recommend, ai/memory-search, ai/balance/questions/generate, ai/balance/cluster-assign, ai/moderation/check, ai/moderation/feedback, ai/health |
-| 비동기 (202 반환) | 3 | ai/embeddings/generate, ai/reports/batch-generate, ai/balance/clusters/rebuild |
+| 동기 | 9 | api/context-recommend, api/playlist/save, api/photo-recommend, api/memory-search, api/balance/questions/generate, api/balance/cluster-assign, api/moderation/check, api/moderation/feedback, api/health |
+| 비동기 (202 반환) | 3 | api/embeddings/generate, api/reports/batch-generate, api/balance/clusters/rebuild |
 | 콜백 (AI → BE) | 1 | internal/ai/report-ready |
 
 ### 11.2 기능별
