@@ -19,7 +19,7 @@ AI팀이 FastAPI로 구현하는 **AI 서버의 API 명세서**입니다.
 ```json
 "track":   { "title": "밤편지", "artist": "아이유", "spotifyUri": "spotify:track:xxxx", "albumArtUrl": "https://..." }
 "place":   { "placeId": "pl_dongtan_cafe", "name": "동탄역 카페거리", "lat": 37.200, "lng": 127.075 }
-"weather": { "condition": "CLOUDY", "temperature": 21 }   // condition: SUNNY | CLOUDY | RAIN | SNOW
+"weather": { "condition": "CLOUDY", "temperature": 21 }   // condition: 백엔드 GET /weather/current 응답값 그대로 (문자열, 형식 고정 안 함)
 "mood":    { "valence": 0.4, "arousal": -0.2 }   // 각 -1.0~1.0
 ```
 
@@ -33,7 +33,6 @@ AI팀이 FastAPI로 구현하는 **AI 서버의 API 명세서**입니다.
 | 이미지 CDN | `https://cdn.muro.app` | S3/CloudFront 설정 시 |
 | 엔드포인트 경로 | `/photo-recommend` | 백엔드팀 협의 후 |
 | `mood` 필드 스키마 | `valence`/`arousal` | 화면 UI 확정 시 |
-| `weather.condition` 값 목록 | `SUNNY`/`CLOUDY`/`RAIN`/`SNOW` | 외부 날씨 API 응답값 매핑표 확정 시 (필요시 세분화) |
 
 `u_1044`, `rec_1029`, `moderation-v1.2` 같은 값은 예시입니다.
 
@@ -56,7 +55,8 @@ AI팀이 FastAPI로 구현하는 **AI 서버의 API 명세서**입니다.
 | 9 | `/api/balance/cluster-assign` | POST | 기능6 취향 클러스터 배정 | 동기 |
 | 10 | `/api/moderation/check` | POST | 기능6 유해성 판정 | 동기 |
 | 11 | `/api/moderation/feedback` | POST | 기능6 오탐 신고 (V2 후속) | 동기 |
-| 12 | `/api/health` | GET | 상태 확인 | 동기 |
+| 12 | `/api/health` | GET | 상태 확인 (① AI Gateway) | 동기 |
+| 13 | `/api/moderation/health` | GET | 상태 확인 (② Moderation Service) | 동기 |
 
 ### AI → BE 콜백
 
@@ -89,7 +89,7 @@ AI팀이 FastAPI로 구현하는 **AI 서버의 API 명세서**입니다.
 | requestId | string | Y | 클라이언트 발급. 새로고침 시 이전 응답 폐기 판단용 |
 | userId | string | Y | 개인 히스토리 조회용 |
 | place | Place | Y | |
-| weather | Weather | Y | `condition`은 외부 날씨 API 응답을 `SUNNY`/`CLOUDY`/`RAIN`/`SNOW` 중 하나로 정규화해 전달(백엔드 책임) |
+| weather | Weather | Y | `condition`은 백엔드가 `GET /weather/current`로 확보한 값을 그대로 전달. 형식 고정 안 함(문자열) |
 | localTime | string | Y | 오프셋 포함. 시간대 구간화에 사용 |
 | limit | int | N | 기본 5 |
 
@@ -532,9 +532,25 @@ AI가 관여하는 지점은 **취향 클러스터 발견**·**문항 생성**·
 
 ---
 
-## 9. 공통 — GET /api/health
+## 9. 공통 — 상태 확인
+
+nginx는 `/api/moderation/*`만 ② Moderation Service(포트 8001)로 보내고 나머지 `/api/*`는
+① AI Gateway(포트 8000)로 보냅니다. 두 프로세스는 메모리도 상태도 공유하지 않으므로,
+헬스체크도 프로세스별로 따로 둡니다 — 하나만 두면 ②가 죽어도 ①이 대신 응답해버려
+장애를 못 잡습니다.
+
+### 9-1. GET /api/health (① AI Gateway)
 
 로드밸런서·모니터링용.
+
+**Response 200**
+```json
+{ "status": "ok", "uptimeSeconds": 8213 }
+```
+
+### 9-2. GET /api/moderation/health (② Moderation Service)
+
+`/api/moderation/*` 경로라 nginx가 ②로 라우팅합니다. KcELECTRA 로드 상태 확인용.
 
 **Response 200**
 ```json
@@ -626,13 +642,13 @@ curl -X POST https://ai.muro.internal/api/memory-search \
 
 ## 11. 통신 방향 요약
 
-전체 엔드포인트 13개 = BE → AI 12개 + AI → BE 1개.
+전체 엔드포인트 14개 = BE → AI 13개 + AI → BE 1개.
 
 ### 11.1 동기/비동기
 
 | 구분 | 건수 | 엔드포인트 |
 |---|---|---|
-| 동기 | 9 | api/context-recommend, api/playlist/save, api/photo-recommend, api/memory-search, api/balance/questions/generate, api/balance/cluster-assign, api/moderation/check, api/moderation/feedback, api/health |
+| 동기 | 10 | api/context-recommend, api/playlist/save, api/photo-recommend, api/memory-search, api/balance/questions/generate, api/balance/cluster-assign, api/moderation/check, api/moderation/feedback, api/health, api/moderation/health |
 | 비동기 (202 반환) | 3 | api/embeddings/generate, api/reports/batch-generate, api/balance/clusters/rebuild |
 | 콜백 (AI → BE) | 1 | internal/ai/report-ready |
 
@@ -646,14 +662,14 @@ curl -X POST https://ai.muro.internal/api/memory-search \
 | 기능4 임베딩 인덱싱 | 0 | 1 | 0 | 1 |
 | 기능5 기억 검색 | 1 | 0 | 0 | 1 |
 | 기능6 취향 투표 | 4 | 1 | 0 | 5 |
-| 공통 health | 1 | 0 | 0 | 1 |
-| **합계** | **9** | **3** | **1** | **13** |
+| 공통 health | 2 | 0 | 0 | 2 |
+| **합계** | **10** | **3** | **1** | **14** |
 
 ### 11.3 DB 접근
 
 | 구분 | 해당 기능 |
 |---|---|
-| DB 접근 없음 | 기능3, 기능6(문항 생성·모더레이션 체크) |
+| DB 접근 없음 | 기능3, 기능6(문항 생성·모더레이션 체크), 공통(health, moderation/health) |
 | 읽기만 | 기능1, 기능5, 기능6(취향 클러스터 배정 — 유저 자물쇠 임베딩·클러스터 중심점 조회) |
 | 읽기 + 쓰기 | 기능2, 기능4, 기능6(클러스터 발견 배치 — 전체 임베딩 읽고 중심점 저장, 피드백 접수) |
 
