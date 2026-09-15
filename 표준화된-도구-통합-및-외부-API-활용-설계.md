@@ -14,7 +14,7 @@ AI 서버가 네트워크를 통해 외부와 주고받는 지점이다. 호출 
 | 텍스트 임베딩 API | 4·5 | 자물쇠 생성 시, 검색 질의 시 | **AI 서버** | `clients/embedding_client.py` |
 | CLIP API | 3·4·5 | 사진 임베딩(생성 시), 시각 질의 임베딩(검색 시) | **AI 서버** | `clients/clip_client.py` |
 | 텍스트 임베딩 API (text-embedding-3-small) | 4·5 | 코멘트 임베딩(생성 시), 의미 질의 임베딩(검색 시) | **AI 서버** | `clients/embedding_client.py` |
-| Spotify / YouTube Data API | 1 | 사용자가 플레이리스트 저장 요청 시 | **AI 서버** | `clients/spotify_client.py` |
+| Spotify / YouTube Data API | 1·3 | 추천 곡 후보 검색·메타데이터 조회(추천 시), 사용자가 플레이리스트 생성·저장 요청 시 | **AI 서버** | `clients/spotify_client.py` |
 | Spring Backend (콜백) | 2 | 월간 리포트 배치 완료 시 | **AI 서버 → BE** | `clients/backend_client.py` |
 | 카카오맵 역지오코딩 | 1·4 | 자물쇠 생성 시 | **Backend** | `clients/`에 클라이언트 없음 — BE가 조회 후 AI에 전달 |
 | 날씨 API | 1·4 | 자물쇠 생성 시, 상황 추천 시 | **Backend** | 동일 |
