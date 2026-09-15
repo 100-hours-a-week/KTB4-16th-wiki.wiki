@@ -27,7 +27,7 @@ AI 서버가 네트워크를 통해 외부와 주고받는 지점이다. 호출 
  
 | 모델 | 적용 기능 | 비고 |
 |---|---|---|
-| 모더레이션 분류 모델 (KcBERT급 경량) | 6 | 채팅 메시지 전송 시 실시간 판정. `components/moderation_model.py` |
+| 모더레이션 분류 모델 (KcELECTRA급 경량) | 6 | 채팅 메시지 전송 시 실시간 판정. `components/moderation_model.py` |
  
 ### 1-3. 데이터 접근
  
