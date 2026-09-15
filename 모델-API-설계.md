@@ -20,7 +20,7 @@ AI팀이 FastAPI로 구현하는 **AI 서버의 API 명세서**입니다.
 "track":   { "title": "밤편지", "artist": "아이유", "spotifyUri": "spotify:track:xxxx", "albumArtUrl": "https://..." }
 "place":   { "placeId": "pl_dongtan_cafe", "name": "동탄역 카페거리", "lat": 37.200, "lng": 127.075 }
 "weather": { "condition": "CLOUDY", "temperature": 21 }   // condition: 백엔드 GET /weather/current 응답값 그대로 (문자열, 형식 고정 안 함)
-"mood":    { "valence": 0.4, "arousal": -0.2 }   // 각 -1.0~1.0
+"mood":    { "score": 4 }   // 1~5 정수. 사용자가 입력한 값 그대로(백엔드 moodScore와 동일 스케일)
 ```
 
 ### 미확정 값
@@ -32,7 +32,6 @@ AI팀이 FastAPI로 구현하는 **AI 서버의 API 명세서**입니다.
 | AI 서버 호스트 | `https://ai.muro.internal` | 클라우드팀 인프라 구성 시 |
 | 이미지 CDN | `https://cdn.muro.app` | S3/CloudFront 설정 시 |
 | 엔드포인트 경로 | `/photo-recommend` | 백엔드팀 협의 후 |
-| `mood` 필드 스키마 | `valence`/`arousal` | 화면 UI 확정 시 |
 
 `u_1044`, `rec_1029`, `moderation-v1.2` 같은 값은 예시입니다.
 
@@ -54,9 +53,8 @@ AI팀이 FastAPI로 구현하는 **AI 서버의 API 명세서**입니다.
 | 8 | `/api/balance/questions/generate` | POST | 기능6 문항 생성 (클러스터별 배치) | 동기 |
 | 9 | `/api/balance/cluster-assign` | POST | 기능6 취향 클러스터 배정 | 동기 |
 | 10 | `/api/moderation/check` | POST | 기능6 유해성 판정 | 동기 |
-| 11 | `/api/moderation/feedback` | POST | 기능6 오탐 신고 (V2 후속) | 동기 |
-| 12 | `/api/health` | GET | 상태 확인 (① AI Gateway) | 동기 |
-| 13 | `/api/moderation/health` | GET | 상태 확인 (② Moderation Service) | 동기 |
+| 11 | `/api/health` | GET | 상태 확인 (① AI Gateway) | 동기 |
+| 12 | `/api/moderation/health` | GET | 상태 확인 (② Moderation Service) | 동기 |
 
 ### AI → BE 콜백
 
@@ -91,7 +89,7 @@ AI팀이 FastAPI로 구현하는 **AI 서버의 API 명세서**입니다.
 | place | Place | Y | |
 | weather | Weather | Y | `condition`은 백엔드가 `GET /weather/current`로 확보한 값을 그대로 전달. 형식 고정 안 함(문자열) |
 | localTime | string | Y | 오프셋 포함. 시간대 구간화에 사용 |
-| limit | int | N | 기본 5 |
+| limit | int | N | 기본 3. **상한일 뿐 보장 개수가 아님** — 후보 top-k(약 10개)를 재정렬한 뒤 임계값 미달 후보는 제외하므로, 실제 반환 개수는 0~limit 사이에서 매번 달라질 수 있음 |
 
 **Response 200**
 ```json
@@ -112,7 +110,7 @@ AI팀이 FastAPI로 구현하는 **AI 서버의 API 명세서**입니다.
 | requestId | string | 요청값 그대로 반환 |
 | rewrittenQuery | string | LLM 생성 검색어. 디버깅용, 화면 노출 불필요 |
 | recommendationBasis | enum | `PERSONAL` / `REGIONAL` / `GENERIC` |
-| tracks[].rerankScore | double | 0~1. 재정렬 점수 |
+| tracks[].rerankScore | double | 0~1. 재정렬 점수. **이 점수가 팀이 정한 임계값 미만인 후보는 `tracks`에서 제외**됨(정확한 임계값은 실측 후 튜닝) |
 | degraded | boolean | true면 LLM 장애로 규칙 기반 검색어 사용 |
 
 **에러 / 폴백**
@@ -123,6 +121,7 @@ AI팀이 FastAPI로 구현하는 **AI 서버의 API 명세서**입니다.
 | LLM API 장애 | `200` + `degraded: true` |
 | 개인 히스토리 없음 | `200` + `recommendationBasis: "REGIONAL"` |
 | 개인·지역 데이터 모두 없음 | `200` + `recommendationBasis: "GENERIC"` |
+| 임계값 넘는 후보 없음 | `200` + `tracks: []` (에러 아님 — 화면은 "결과없음" 상태로 처리) |
 
 ### 3-2. POST /api/playlist/save
 
@@ -188,8 +187,8 @@ field}`)으로 정규화해 반환합니다.**
   "topArtist": { "name": "아이유", "count": 5 },
   "topPlace": { "placeId": "pl_dongtan", "name": "동탄역", "count": 6 },
   "moodDistribution": [
-    { "quadrant": "CALM", "ratio": 0.45 }, { "quadrant": "EXCITED", "ratio": 0.28 },
-    { "quadrant": "RELAXED", "ratio": 0.17 }, { "quadrant": "LONGING", "ratio": 0.10 }
+    { "level": "GOOD", "ratio": 0.45 }, { "level": "OKAY", "ratio": 0.28 },
+    { "level": "SLIGHTLY_BAD", "ratio": 0.17 }, { "level": "BAD", "ratio": 0.10 }
   ],
   "photoCategoryDistribution": [
     { "category": "노을", "ratio": 0.42 }, { "category": "카페", "ratio": 0.28 },
@@ -200,7 +199,7 @@ field}`)으로 정규화해 반환합니다.**
 
 | 필드 | 설명 |
 |---|---|
-| moodDistribution[].quadrant | `CALM` / `EXCITED` / `RELAXED` / `LONGING`. 저장된 `valence`/`arousal`에서 집계 시점에 파생 |
+| moodDistribution[].level | `BAD` / `SLIGHTLY_BAD` / `OKAY` / `GOOD`. 저장된 `mood.score`(1~5)를 집계 시점에 4구간으로 분류(정확한 경계값은 실측 후 조정) |
 | moodDistribution[].ratio | 0~1 double. % 변환은 클라이언트가 수행 |
 | photoCategoryDistribution[].category | 고정 카테고리 + `미분류` |
 | photoCategoryDistribution[].ratio | 0~1 double. % 변환은 클라이언트가 수행 |
@@ -215,7 +214,7 @@ field}`)으로 정규화해 반환합니다.**
 { "year": 2026, "month": 8, "userIds": ["u_1044", "u_2001"], "generatedAt": "2026-09-01T00:10:00Z" }
 ```
 
-백엔드가 `REPORT_READY` 알림함 항목을 생성합니다.
+백엔드가 알림함 항목을 생성합니다(백엔드 자체 알림 타입 기준 `MONTHLY_REPORT_CREATED`).
 
 ---
 
@@ -283,7 +282,7 @@ field}`)으로 정규화해 반환합니다.**
   "photoUrl": "https://cdn.muro.app/photos/rec_1029.jpg",
   "track": { "title": "밤편지", "artist": "아이유", "spotifyUri": "spotify:track:xxxx" },
   "comment": null,
-  "mood": { "valence": 0.4, "arousal": -0.2 },
+  "mood": { "score": 4 },
   "place": { "placeId": "pl_dongtan_cafe", "name": "동탄역 카페거리" },
   "createdAt": "2026-08-24T11:14:00Z"
 }
@@ -296,7 +295,7 @@ field}`)으로 정규화해 반환합니다.**
 | photoUrl | string | Y | — |
 | track | Track | Y | — |
 | comment | string | N | `null`이면 텍스트 임베딩 단계 생략 |
-| mood | Mood | Y | — |
+| mood | Mood | Y | `score`는 1~5 정수 (백엔드 moodScore 그대로) |
 | place | Place | Y | — |
 | createdAt | string | Y | — |
 
@@ -433,8 +432,11 @@ AI가 관여하는 지점은 **취향 클러스터 발견**·**문항 생성**·
 
 ### 8-3. POST /api/balance/cluster-assign
 
-사용자가 취향 투표 화면을 열 때마다 호출합니다. **클러스터 소속을 저장해두지 않고 매번
-그 순간 데이터로 다시 계산합니다** — 자물쇠가 계속 쌓이면서 취향이 바뀔 수 있기 때문입니다.
+**호출 시점은 "화면 열 때마다"가 아니라 "그날 이 유저의 오늘의 질문이 아직 없을 때"**입니다.
+취향 투표는 하루 1문항이라 한 번 정해지면 그날은 고정되므로, 백엔드가 그날 이미 배정된
+질문이 있는지 자기 DB에서 먼저 확인하고, 없을 때만 이 API를 호출해 새로 배정합니다(있으면
+저장된 값을 그대로 재사용). **클러스터 소속 자체를 저장해두지 않고 호출 시점마다 다시
+계산합니다** — 자물쇠가 계속 쌓이면서 취향이 바뀔 수 있기 때문입니다.
 
 **Request**
 ```json
@@ -509,26 +511,6 @@ AI가 관여하는 지점은 **취향 클러스터 발견**·**문항 생성**·
 | 모델 장애·타임아웃(1초 초과) | `503 MODEL_UNAVAILABLE` | **차단**(`400 MESSAGE_BLOCKED`) + 지연 안내 + 모니터링 알람 |
 
 > 다른 기능과 반대로 **fail-safe**입니다. 실패 시 통과시키지 않고 차단합니다.
-
-### 8-5. POST /api/moderation/feedback (V2 후속, 선택 구현)
-
-**Request**
-```json
-{ "messageId": "msg_29381", "reportedBy": "u_2091",
-  "feedbackType": "FALSE_NEGATIVE", "note": "유해 발화인데 통과됨" }
-```
-
-| 필드 | 타입 | 필수 | 설명 |
-|---|---|---|---|
-| messageId | string | Y | |
-| reportedBy | string | Y | |
-| feedbackType | enum | Y | `FALSE_NEGATIVE`(놓침) / `FALSE_POSITIVE`(과차단) |
-| note | string | N | |
-
-**Response 200**
-```json
-{ "status": "RECEIVED" }
-```
 
 ---
 
@@ -642,13 +624,13 @@ curl -X POST https://ai.muro.internal/api/memory-search \
 
 ## 11. 통신 방향 요약
 
-전체 엔드포인트 14개 = BE → AI 13개 + AI → BE 1개.
+전체 엔드포인트 13개 = BE → AI 12개 + AI → BE 1개.
 
 ### 11.1 동기/비동기
 
 | 구분 | 건수 | 엔드포인트 |
 |---|---|---|
-| 동기 | 10 | api/context-recommend, api/playlist/save, api/photo-recommend, api/memory-search, api/balance/questions/generate, api/balance/cluster-assign, api/moderation/check, api/moderation/feedback, api/health, api/moderation/health |
+| 동기 | 9 | api/context-recommend, api/playlist/save, api/photo-recommend, api/memory-search, api/balance/questions/generate, api/balance/cluster-assign, api/moderation/check, api/health, api/moderation/health |
 | 비동기 (202 반환) | 3 | api/embeddings/generate, api/reports/batch-generate, api/balance/clusters/rebuild |
 | 콜백 (AI → BE) | 1 | internal/ai/report-ready |
 
@@ -661,9 +643,9 @@ curl -X POST https://ai.muro.internal/api/memory-search \
 | 기능3 사진 기반 추천 | 1 | 0 | 0 | 1 |
 | 기능4 임베딩 인덱싱 | 0 | 1 | 0 | 1 |
 | 기능5 기억 검색 | 1 | 0 | 0 | 1 |
-| 기능6 취향 투표 | 4 | 1 | 0 | 5 |
+| 기능6 취향 투표 | 3 | 1 | 0 | 4 |
 | 공통 health | 2 | 0 | 0 | 2 |
-| **합계** | **10** | **3** | **1** | **14** |
+| **합계** | **9** | **3** | **1** | **13** |
 
 ### 11.3 DB 접근
 
@@ -671,6 +653,6 @@ curl -X POST https://ai.muro.internal/api/memory-search \
 |---|---|
 | DB 접근 없음 | 기능3, 기능6(문항 생성·모더레이션 체크), 공통(health, moderation/health) |
 | 읽기만 | 기능1, 기능5, 기능6(취향 클러스터 배정 — 유저 자물쇠 임베딩·클러스터 중심점 조회) |
-| 읽기 + 쓰기 | 기능2, 기능4, 기능6(클러스터 발견 배치 — 전체 임베딩 읽고 중심점 저장, 피드백 접수) |
+| 읽기 + 쓰기 | 기능2, 기능4, 기능6(클러스터 발견 배치 — 전체 임베딩 읽고 중심점 저장) |
 
 AI 서버는 세션·요청 상태를 갖지 않는다는 의미에서 무상태이며, 별도 데이터 저장소를 갖는 것과는 구분됩니다.
