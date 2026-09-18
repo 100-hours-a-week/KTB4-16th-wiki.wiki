@@ -348,31 +348,6 @@ field}`)으로 정규화해 반환합니다.**
 |---|---|
 | `recordId`가 숫자가 아님 | `400 INVALID_INPUT` (`field: "recordId"`) |
 
----|---|---|---|
-| recordId | string | Y | — |
-| userId | string | Y | — |
-| photoUrl | string | Y | — |
-| track | Track | Y | — |
-| comment | string | N | `null`이면 텍스트 임베딩 단계 생략 |
-| mood | Mood | Y | `score`는 1~5 정수 (백엔드 moodScore 그대로) |
-| place | Place | Y | — |
-| createdAt | string | Y | — |
-
-> 사진은 자물쇠 생성 시 필수 항목이므로 `photoUrl`은 항상 값이 있습니다.
-> **코멘트만** 선택 항목이며, `null`은 정상 상태로 에러가 아닙니다.
-
-**Response 202**
-```json
-{ "status": "QUEUED", "jobId": "emb_5521" }
-```
-
-**에러**
-
-| 상황 | 응답 |
-|---|---|
-| `recordId`·`track`·`photoUrl` 중 누락 | `400 INVALID_INPUT` |
-| 큐 적재 이후 실패 (CLIP API 장애 등) | 워커가 재시도. 백엔드에 별도 통보 없음 |
-
 ---
 
 ## 7. 기능5 — 기억 검색
