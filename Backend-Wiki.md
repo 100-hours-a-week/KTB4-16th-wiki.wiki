@@ -277,8 +277,6 @@ CI 실행 환경 및 단계는 다음과 같습니다.
 
 ## CD
 
-현재 저장소에서는 자동 배포를 수행하는 CD Workflow가 확인되지 않았습니다.
-
 V1 배포 일정에 맞춰 배포 환경 및 배포 파이프라인을 구축한 후 해당 내용을 추가할 예정입니다.
 
 ## 로컬 개발 환경
@@ -303,5 +301,3 @@ V1 배포 일정에 맞춰 배포 환경 및 배포 파이프라인을 구축한
 | JUnit Platform | Java 테스트 실행 환경 | 단위 및 통합 테스트 실행 |
 | Flyway | DB Schema Migration 관리 | DB Schema 변경 이력 및 Version 관리 |
 | Gradle | Build 및 검증 Task 실행 | 컴파일, 테스트, Checkstyle 등의 작업 관리 |
-
-현재 JaCoCo, SonarQube, Java Test Fixtures는 프로젝트에서 사용이 확인되지 않아 포함하지 않았습니다.
