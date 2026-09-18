@@ -238,7 +238,7 @@ API는 `/api`를 공통 Prefix로 사용합니다.
 
 상세 API 명세는 다음 문서를 참고합니다.
 
-[API 설계 문서](https://github.com/100-hours-a-week/KTB4-16th-wiki/wiki/F2.-API-%EC%84%A4%EA%B3%84)
+[API 설계 문서](https://drive.google.com/file/d/16oEtZlWHd8mr1fgntnWjagSEGQQ-AB6q/view?usp=sharing)
 
 <br />
 
