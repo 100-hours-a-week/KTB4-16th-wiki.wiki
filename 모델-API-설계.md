@@ -48,13 +48,14 @@ AI팀이 FastAPI로 구현하는 **AI 서버의 API 명세서**입니다.
 | 3 | `/api/reports/batch-generate` | POST | 기능2 RECAP 배치 생성 | 비동기 |
 | 4 | `/api/photo-recommend` | POST | 기능3 사진 기반 추천 | 동기 |
 | 5 | `/api/embeddings/generate` | POST | 기능4 임베딩 인덱싱 | 비동기 |
-| 6 | `/api/memory-search` | POST | 기능5 기억 검색 | 동기 |
-| 7 | `/api/balance/clusters/rebuild` | POST | 기능6 취향 클러스터 발견 (배치) | 비동기 |
-| 8 | `/api/balance/questions/generate` | POST | 기능6 문항 생성 (클러스터별 배치) | 동기 |
-| 9 | `/api/balance/cluster-assign` | POST | 기능6 취향 클러스터 배정 | 동기 |
-| 10 | `/api/moderation/check` | POST | 기능6 유해성 판정 | 동기 |
-| 11 | `/api/health` | GET | 상태 확인 (① AI Gateway) | 동기 |
-| 12 | `/api/moderation/health` | GET | 상태 확인 (② Moderation Service) | 동기 |
+| 6 | `/api/embeddings/{recordId}` | DELETE | 기능4 임베딩 삭제 (자물쇠 삭제 시) | 동기 |
+| 7 | `/api/memory-search` | POST | 기능5 기억 검색 | 동기 |
+| 8 | `/api/balance/clusters/rebuild` | POST | 기능6 취향 클러스터 발견 (배치) | 비동기 |
+| 9 | `/api/balance/questions/generate` | POST | 기능6 문항 생성 (클러스터별 배치) | 동기 |
+| 10 | `/api/balance/cluster-assign` | POST | 기능6 취향 클러스터 배정 | 동기 |
+| 11 | `/api/moderation/check` | POST | 기능6 유해성 판정 | 동기 |
+| 12 | `/api/health` | GET | 상태 확인 (① AI Gateway) | 동기 |
+| 13 | `/api/moderation/health` | GET | 상태 확인 (② Moderation Service) | 동기 |
 
 ### AI → BE 콜백
 
@@ -272,24 +273,82 @@ field}`)으로 정규화해 반환합니다.**
 
 ### 6-1. POST /api/embeddings/generate
 
-`POST /records` 성공 후 백엔드가 후속 호출합니다. 자물쇠 저장 응답을 막지 않습니다.
+백엔드가 `POST /api/records` 커밋 후 후속 호출합니다. 필드 이름·타입은 **백엔드 명세(MULO_API설계) 기준**입니다.
+
+- AI 응답을 기다리지 않습니다. AI 호출 실패가 자물쇠 생성 실패가 되면 안 됩니다(로그만 남김).
+- 코멘트 수정(`PATCH /api/records/{recordId}/comment`) 시에도 같은 형식으로 다시 호출합니다. `recordId` 기준으로 덮어씁니다.
 
 **Request**
 ```json
 {
-  "recordId": "rec_1029",
-  "userId": "u_1044",
-  "photoUrl": "https://cdn.muro.app/photos/rec_1029.jpg",
-  "track": { "title": "밤편지", "artist": "아이유", "spotifyUri": "spotify:track:xxxx" },
+  "recordId": 1029,
+  "userId": 1044,
+  "photoUrl": "https://cdn.muro.app/photos/1029.jpg",
+  "track": {
+    "externalTrackId": "6rqhFgbbKwnb9MLmUQDhG6",
+    "title": "밤편지",
+    "artistName": "아이유"
+  },
   "comment": null,
-  "mood": { "score": 4 },
-  "place": { "placeId": "pl_dongtan_cafe", "name": "동탄역 카페거리" },
   "createdAt": "2026-08-24T11:14:00Z"
 }
 ```
 
-| 필드 | 타입 | 필수 | 비었을 때 처리 |
+| 필드 | 타입 | 필수 | 설명 |
 |---|---|---|---|
+| recordId | Long | Y | 백엔드 자물쇠 ID. AI DB와 백엔드 DB를 잇는 키 |
+| userId | Long | Y | |
+| photoUrl | String | Y | **자물쇠 사진은 필수** |
+| track.title | String | Y | 스포티파이 곡 이름 (한국어로 받으려면 스포티파이 호출에 `Accept-Language: ko` 필요) |
+| track.artistName | String | Y | |
+| track.externalTrackId | String | Y | 스포티파이 곡 ID. **곡별 무드 묘사를 재사용하는 키** (백엔드 `music.external_track_id` 값) |
+| comment | String | N | `null`이면 코멘트 임베딩만 생략 (정상 상태, 에러 아님) |
+| createdAt | String | Y | |
+
+> 기분·장소·날씨는 임베딩에 쓰지 않아 받지 않습니다. 기억 검색 등에서 필요하면 `recordId`로 백엔드 DB에서 조회합니다.
+> 스포티파이는 장르·인기도·오디오 특성을 주지 않아, 곡 정보는 제목·가수만 받습니다.
+
+**내부 처리** — 큐(AI PostgreSQL `ai_jobs`)에 등록하고 즉시 202를 돌려준 뒤, 워커가 처리합니다.
+
+| 받은 것 | 처리 | 저장 |
+|---|---|---|
+| `photoUrl` | CLIP | 사진 벡터 |
+| `track.title` + `track.artistName` | LLM이 곡 분위기 묘사 → 텍스트 임베딩 (같은 `externalTrackId`는 한 번만) | 무드 묘사 원문 + 음악 벡터 |
+| `comment` | 텍스트 임베딩 | 코멘트 벡터 (없으면 비움) |
+
+사진 URL·곡 정보·코멘트 원문은 AI DB에 저장하지 않습니다. 원본은 백엔드 DB에 있고 `recordId`로 연결합니다.
+
+**곡별 무드 재사용**: 무드 묘사는 곡의 속성이라, 같은 곡이 여러 자물쇠에 기록돼도 LLM은 한 번만 부릅니다. 곡명이 아니라 `externalTrackId`로 같은 곡인지 판단합니다(표기 차이로 같은 곡을 못 알아보는 문제가 없음). LLM·프롬프트·임베딩 모델이 바뀌면 다시 만듭니다.
+
+**Response 202**
+```json
+{ "status": "QUEUED", "jobId": "emb_5521" }
+```
+
+**에러**
+
+| 상황 | 응답 |
+|---|---|
+| `recordId`·`userId`·`photoUrl`·`track`(`externalTrackId`·`title`·`artistName`) 누락 또는 형식 오류 | `400 INVALID_INPUT` (`field`에 해당 필드명) |
+| 큐 적재 이후 실패 (CLIP API 장애 등) | 워커가 최대 3회 재시도. 백엔드에 별도 통보 없음 |
+
+### 6-2. DELETE /api/embeddings/{recordId}
+
+백엔드가 자물쇠 삭제(`DELETE /api/records/{recordId}`) 후 호출합니다. 대기 중인 임베딩 작업을 취소하고 저장된 벡터를 지워, **삭제된 자물쇠가 기억 검색에 나오지 않게** 합니다.
+
+| 파라미터 | 위치 | 타입 | 필수 |
+|---|---|---|---|
+| recordId | Path | Long | Y |
+
+**Response 204** — 응답 바디 없음. 없는 `recordId`여도 204입니다(여러 번 호출해도 안전).
+
+**에러**
+
+| 상황 | 응답 |
+|---|---|
+| `recordId`가 숫자가 아님 | `400 INVALID_INPUT` (`field: "recordId"`) |
+
+---|---|---|---|
 | recordId | string | Y | — |
 | userId | string | Y | — |
 | photoUrl | string | Y | — |
@@ -624,13 +683,13 @@ curl -X POST https://ai.muro.internal/api/memory-search \
 
 ## 11. 통신 방향 요약
 
-전체 엔드포인트 13개 = BE → AI 12개 + AI → BE 1개.
+전체 엔드포인트 14개 = BE → AI 13개 + AI → BE 1개.
 
 ### 11.1 동기/비동기
 
 | 구분 | 건수 | 엔드포인트 |
 |---|---|---|
-| 동기 | 9 | api/context-recommend, api/playlist/save, api/photo-recommend, api/memory-search, api/balance/questions/generate, api/balance/cluster-assign, api/moderation/check, api/health, api/moderation/health |
+| 동기 | 10 | api/context-recommend, api/playlist/save, api/photo-recommend, api/embeddings/{recordId} (DELETE), api/memory-search, api/balance/questions/generate, api/balance/cluster-assign, api/moderation/check, api/health, api/moderation/health |
 | 비동기 (202 반환) | 3 | api/embeddings/generate, api/reports/batch-generate, api/balance/clusters/rebuild |
 | 콜백 (AI → BE) | 1 | internal/ai/report-ready |
 
@@ -641,11 +700,11 @@ curl -X POST https://ai.muro.internal/api/memory-search \
 | 기능1 상황 맞춤 추천 | 2 | 0 | 0 | 2 |
 | 기능2 RECAP | 0 | 1 | 1 | 2 |
 | 기능3 사진 기반 추천 | 1 | 0 | 0 | 1 |
-| 기능4 임베딩 인덱싱 | 0 | 1 | 0 | 1 |
+| 기능4 임베딩 인덱싱 | 1 | 1 | 0 | 2 |
 | 기능5 기억 검색 | 1 | 0 | 0 | 1 |
 | 기능6 취향 투표 | 3 | 1 | 0 | 4 |
 | 공통 health | 2 | 0 | 0 | 2 |
-| **합계** | **9** | **3** | **1** | **13** |
+| **합계** | **10** | **3** | **1** | **14** |
 
 ### 11.3 DB 접근
 
