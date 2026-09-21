@@ -1,547 +1,773 @@
-<h1>[뮤로] 2차 설계</h1>
-<p>'우리 서비스에 왜 필요한지, 우리 서비스에 어떻게 적용해야 할지'에 대해서 '서비스 기준'으로 설계를 진행했다.</p>
-<p>1차 설계(1~3단계)에서 구축한 GCP 인프라(Compute Engine e2-medium 2대, Cloud SQL, Cloud Storage, Artifact Registry, Secret Manager)와 CI/CD 파이프라인(GitHub Actions, Blue-Green)을 기반으로, 2차 설계에서는 서비스가 급성장한 상황을 가정하고 이를 어떻게 확장할지를 다룬다.</p>
-<h2>설계 대전제</h2>
-<ul>
-<li><strong>가정 1.</strong> 우리는 급속도로 성장 중인 서비스를 운영한다.</li>
-<li><strong>가정 2.</strong> 2차 설계는 v2 의 기능을 기준으로 한다.</li>
-<li><strong>가정 3.</strong> 팀원은 총 8명으로 인프라를 운영하는 팀원은 2명이다.</li>
-<li>가정 4. 주 고객층은 국내 20대 여성이다.</li>
-<li>가정 5. 서비스에서 가장 중요하게 생각하는 가치는 확장성이다.</li>
-</ul>
-<p>가장 중요하게 생각하는 가치로 확장성을 선택한 이유는 서비스가 급격하게 성장하고 있는 현재, 가장 중요한 것은 성장하는 속도를 맞출 수 있는 환경이라고 생각했기 때문이다.</p>
-<h2>[ 컨테이너 기반 서비스 확장 및 운영 자동화 설계 ] (목차)</h2>
-<ol>
-<li>현재 서비스의 성장 상황과 기존 인프라 한계 정의</li>
-<li>Scale-Up과 Scale-Out 전략 비교</li>
-<li>Application 구조 설계</li>
-<li>확장 방식 비교 및 클라우드 아키텍처 설정</li>
-<li>Auto Scaling 전략 설계</li>
-<li>장애 상황과 가용성 설계</li>
-<li>CI/CD 변경사항 설계</li>
-<li>확장 이후 발생하는 새로운 한계 분석</li>
-</ol>
-<h2>1. 현재 서비스의 성장 상황과 기존 인프라 한계 정의</h2>
-<p>서비스가 타겟 연령대(10~30대)에 크게 바이럴되어 1차 설계 기준, 사용자 수가 400% 급증했다고 가정한다.</p>
-<p>1차 설계 기준에서 서비스가 급성장한 이후 현재 서비스의 상황을 가정했다.</p>
-<h3>1.1. 현재 서비스의 성장 상황</h3>
-<ul>
-<li>총 사용자 수 : 2만명 → 10만명</li>
-<li>MAU (Monthly Active Users) : 2만명 → 10만명</li>
-<li>DAU (Daily Active Users) : 5,000명 → 2.5만명</li>
-<li>TS (Time Spent) : 1분 20초 → 6분 20초</li>
-<li>ACU (Average Concurrent Users) : 6명 → 110명</li>
-<li>MCU (Maximum Concurrent Users) : 18명 → 330명</li>
-<li>트래픽
-<ul>
-<li>RPS(Requests Per Second) : 1.1 RPS → 10 RPS</li>
-<li>TPS (Transactions Per Second) : 0.11 TPS → 5 TPS</li>
-</ul>
-</li>
-<li>Peak 트래픽
-<ul>
-<li>RPS(Requests Per Second) : 3.4 RPS → 30 RPS</li>
-<li>TPS (Transactions Per Second) : 0.32 TPS → 15 TPS</li>
-</ul>
-</li>
-</ul>
-<p>단순히 사용자 수가 늘어나기만 한 것이 아니다.</p>
-<ol>
-<li>쓰기(TPS) 비중이 크게 늘었다
-<ul>
-<li>자물쇠를 생성하는 유저가 늘어나는 것과 함께 v2에 추가된 기능인 취향 투표 채팅 로그 저장의 쓰기 경로가 추가되었다.</li>
-</ul>
-</li>
-<li>세션 시간도 크게 늘었다
-<ul>
-<li>취향 투표 채팅, 친구 자물쇠 기록 열람처럼 읽을 거리, 쓸 거리 자체가 늘어나서 세션 시간이 크게 늘었다.</li>
-<li>사람이 많아지기도 했지만 한 사람이 더 오래 쓰는 것이 함께 일어난 성장이다</li>
-</ul>
-</li>
-</ol>
-<h3>1.2. 기존 인프라의 한계</h3>
-<p>기존 인프라의 구조는 다음과 같다</p>
-<ul>
-<li>e2-medium VM 2대 (Active-Standby)</li>
-<li>Docker Compose</li>
-<li>Frontend·Backend·AI Server·Nginx 4종 컨테이너</li>
-<li>Cloud SQL(db-g1-small)</li>
-<li>Cloud Storage</li>
-<li>Artifact Registry</li>
-<li>GCP Secret Manager</li>
-<li>VPC Firewall</li>
-<li>Cloud Logging</li>
-</ul>
-<p>기존 인프라의 한계는 다음과 같다</p>
-<h2>Backend</h2>
-<h3>Backend</h3>
-<ul>
-<li>현재 구조
-<ul>
-<li>현재 구조는 VM 1대에 (e2-medium) 4종 컨테이너로 (Frontend, Backend, AI Server, Nginx) 구성된 상태다.</li>
-<li>e2-medium 의 스펙은 2vCPU, 4GB 이다.</li>
-</ul>
-</li>
-<li>현재 구조의 한계
-<ul>
-<li>VM 1대에 여러 컨테이너가 존재하기 때문에 단일 장애점이 될 수 있다.
-<ul>
-<li>VM에 장애가 나면 Frontend, Backend, AI, Nginx가 한꺼번에 멈추게 된다.</li>
-<li>서버 장애 시, 다운 타임이 발생한다.</li>
-</ul>
-</li>
-<li>Standby VM은 평상시 트래픽을 전혀 받지 않고 대기만 하고 있어, 늘어난 Peak RPS를 함께 분산해서 받을 수 있는 구조가 아니다. 즉 Active 1대만으로 v2 트래픽을 전부 감당해야 한다.</li>
-<li>1.3. e2-medium 측정 기반 처리 용량에서 나온 부하테스트 결과에 따르면 VM 1대의 검증된 지속 처리량은 30RPS 이다.
-<ul>
-<li>이는 v2의 Peak RPS 와 일치하는 값이다. v1에서 v2로 서비스가 성장하면서 사용자가 급증했기 때문에, 이 성장 속도라면 현재 VM 1대로만 운영을 지속했을 때, 서버가 느려지거나 다운될 위험이 크다.</li>
-</ul>
-</li>
-</ul>
-</li>
-<li>해결 방안
-<ul>
-<li>e2-medium 2대로 확장이 필요하다고 판단했다.</li>
-<li>e2-medium 1대의 지속 처리량이 v2의 Peak RPS와 거의 일치하기 때문에 2대를 초과한 서버 확장은 필요하지 않다고 판단했다. 이는 비용적으로도 문제가 된다. 사용자가 계속해서 증가하게 된다면 추후 서버 증설과 Auto Scaling/Cloud Run 도입을 재검증하는 것으로 결정한다.
-<ul>
-<li>Scale-Up, Scale-Out에 대한 추가 설명은 2. Scale-Up과 Scale-Out 전략 비교 에서 다룬다.</li>
-</ul>
-</li>
-</ul>
-</li>
-</ul>
-<h2>AI Server</h2>
-<h3>AI Server</h3>
-<ul>
-<li>현재 구조
-<ul>
-<li>현재 구조는 VM 1대에 (e2-medium) 4종 컨테이너로 (Frontend, Backend, AI Server, Nginx) 구성된 상태다.</li>
-<li>e2-medium 의 스펙은 2vCPU, 4GB 이다.</li>
-</ul>
-</li>
-<li>현재 구조의 한계
-<ul>
-<li>VM 1대에 여러 컨테이너가 존재하기 때문에 단일 장애점이 될 수 있다.
-<ul>
-<li>VM에 장애가 나면 Frontend, Backend, AI, Nginx가 한꺼번에 멈추게 된다.</li>
-<li>서버 장애 시, 다운 타임이 발생한다.</li>
-</ul>
-</li>
-<li>Standby VM은 평상시 트래픽을 전혀 받지 않고 대기만 하고 있어, 늘어난 Peak RPS를 함께 분산해서 받을 수 있는 구조가 아니다. 즉 Active 1대만으로 v2 트래픽을 전부 감당해야 한다.</li>
-<li>Backend와 AI Server는 부하의 특성이 다르다. Backend 는 짧은 API 응답과 DB 조회가 반복되는 I/O 위주의 작업이고, AI Server는 추천 연산처럼 순간적으로 CPU를 많이 쓰는 작업이다. 두 서버를 같은 인스턴스 그룹에서 함께 스케일링하면, Backend 트래픽이 몰릴 때 AI Server 자원까지 함께 늘어나고 낭비가 생긴다</li>
-<li>v2에 존재하는 AI 의 기능은 기억 탐색 챗봇, 사진 기반 음악 추천, 취향 투표 주제 선정, 플레이리스트 추천, 개인화 월별 리포트 생성 이 있다.
-<ul>
-<li>백엔드와 마찬가지로 사용자가 급증하고 있는 현재 상황에서 VM 1대로만 운영을 지속했을 때, CPU 사용량이 급증하여 서버가 느려지거나 다운될 위험이 크다.</li>
-</ul>
-</li>
-</ul>
-</li>
-<li>해결 방안
-<ul>
-<li>서버의 확장이 필요하다고 판단했다.
-<ul>
-<li>Scale-Up, Scale-Out에 대한 결정은 2. Scale-Up과 Scale-Out 전략 비교 에서 다룬다.</li>
-</ul>
-</li>
-<li>Backend 와 AI Server는 별도의 VM으로 분리한다.</li>
-</ul>
-</li>
-</ul>
-<h2>큐</h2>
-<h3>큐</h3>
-<ul>
-<li>현재 구조
-<ul>
-<li>현재 AI 기능(기억 탐색 챗봇, 사진 기반 음악 추천, 취향 투표 주제 선정, 플레이리스트 추천, 개인화 월별 리포트 생성)은 모두 동기 방식으로 처리된다.</li>
-<li>사용자의 요청이 들어오면 AI Server가 즉시 연산을 수행하고, 그 결과를 응답으로 바로 반환하는 구조다. 별도의 큐 없이 요청과 응답으로 이루어진다.</li>
-</ul>
-</li>
-<li>현재 구조의 한계
-<ul>
-<li>모든 AI 요청이 동기적으로 즉시 처리되기 때문에, 요청이 순간적으로 몰리면 AI Server의 CPU 사용량이 그대로 급증한다.</li>
-<li>특히 취향 투표 주제 선정, 개인화 월별 리포트 생성처럼 실시간 응답이 필요 없는 배치성 작업까지 실시간 요청과 동일하게 처리되고 있어, 피크 시간대 부하를 분산시키지 못한다.</li>
-<li>큐가 없기 때문에 순간적으로 요청이 몰릴 경우 이를 억제할 수단이 없고, AI Server의 처리 용량을 넘어서는 요청은 응답 지연이나 실패로 이어진다.</li>
-</ul>
-</li>
-<li>해결 방안
-<ul>
-<li>AI 기능을 실시간성 요구 수준에 따라 나누고, 큐를 도입하여 비동기 처리 구조로 전환한다.</li>
-<li>기능 분류
-<ul>
-<li>기억 탐색 챗봇 → 동기 유지 (실시간 응답 필요)</li>
-<li>사진 기반 음악 추천 → 큐</li>
-<li>취향 투표 주제 선정 → 큐 + 배치 처리</li>
-<li>플레이리스트 추천 → 큐</li>
-<li>개인화 월별 리포트 생성 → 큐 + 배치 처리</li>
-</ul>
-</li>
-<li>인프라 구성
-<ul>
-<li>Backend는 Producer 역할로, 사용자 요청을 받으면 AI 연산 작업을 큐에 적재하고 즉시 응답한다.</li>
-<li>AI Server는 Consumer 역할로, 큐에서 작업을 꺼내 순차적으로 처리한다.</li>
-<li>큐 자체는 별도 관리형 서비스로 분리하여, VM(Backend, AI Server) 장애와 무관하게 메시지가 유실되지 않도록 한다.</li>
-</ul>
-</li>
-<li>Scale-Out과의 연계
-<ul>
-<li>관리형 서비스이기 때문에, 별도 VM을 직접 만들 필요가 없다.</li>
-</ul>
-</li>
-</ul>
-</li>
-</ul>
-<h2>Cloud Storage</h2>
-<h3>Cloud Storage</h3>
-<ul>
-<li>현재 구조
-<ul>
-<li>사용자가 업로드하는 이미지는 GCS에 저장하고 있다.</li>
-<li>DB에는 파일 자체가 아닌 GCS 상의 경로만 저장하는 구조로, VM 인스턴스와 무관하게 파일이 유지된다.</li>
-</ul>
-</li>
-<li>현재 구조의 한계
-<ul>
-<li>별도로 보이는 한계 없음. 이미지 저장은 이미 VM 로컬 디스크가 아닌 GCS를 통해 처리되고 있어, Scale-Out 시 인스턴스 간 파일 공유 문제나 VM 장애로 인한 이미지 유실 위험은 해당되지 않는다.</li>
-</ul>
-</li>
-<li>해결 방안
-<ul>
-<li>별도 조치가 불필요하다고 판단했다. 현재 구조를 유지한다.</li>
-</ul>
-</li>
-</ul>
-<h2>프론트 (CDN)</h2>
-<h3>프론트 (CDN)</h3>
-<ul>
-<li>현재 구조
-<ul>
-<li>단일 e2-medium VM에서 Frontend, Backend, AI Server를 Docker Compose로 운영하고 있다. 프론트엔드 제공과 배포가 해당 VM에 의존하며, 프론트엔드는 하루 1~3회 배포된다.</li>
-</ul>
-</li>
-<li>현재 구조의 한계
-<ul>
-<li>VM 장애 시 프론트엔드 컨테이너까지 함께 중단되고, 프론트엔드 컨테이너를 교체하는 과정에서 일시적인 요청 실패가 발생할 수 있다.</li>
-</ul>
-</li>
-<li>해결 방안
-<ul>
-<li>v2에서는 CDN은 고려하지 않고 Frontend Container를 독립된 2대의 VM으로 분리해서 사용한다.</li>
-<li>우리 서비스는 국내 사용자를 대상으로 하며 스트리밍 서비스를 지원하지 않고, 이미지 파일도 Storage에서 제공하므로 대용량 정적 트래픽은 사실상 크지 않다고 판단했다.</li>
-<li>또한 CDN이 효과를 내는 경우는
-<ul>
-<li>해외 방문자 비중이 높아 물리적 거리 자체가 병목인 사이트</li>
-<li>고해상도 이미지나 영상 등 용량이 큰 파일을 많이 내려주는 사이트</li>
-<li>순간 접속이 몰려 원본 서버의 트래픽 한도가 자주 문제되는 사이트</li>
-</ul>
-</li>
-<li>우리 서비스는 MCU가 330명 수준이므로 CDN을 지금 사용하기보다 내부 최적화를 마치고 나서 문제가 생겼을때 CDN을 검토 해도 늦지 않다고 판단했다.</li>
-<li>하지만 급성장하는 서비스인 만큼 VM 장애로 화면 제공이 중단되는 위험을 줄이기 위해 2주일 기준 16달러의 VM 비용을 감수하고 VM 2대를 사용한다.</li>
-</ul>
-</li>
-</ul>
-<p>참고 자료 : <a href="https://idc.kr/what-is-cdn/">https://idc.kr/what-is-cdn/</a></p>
-<p>참고 자료 : <a href="https://contents.premium.naver.com/jaykee/linkjuice/contents/250114140254113lh">https://contents.premium.naver.com/jaykee/linkjuice/contents/250114140254113lh</a></p>
-<p>참고 자료 : <a href="https://btcd.tistory.com/729">https://btcd.tistory.com/729</a></p>
-<p>참고 자료 : <a href="https://cloudplex.megazone.com/resources/01">https://cloudplex.megazone.com/resources/01</a></p>
-<h2>DB (mysql, postgreSQL)</h2>
-<h3>DB (mysql, postgreSQL)</h3>
-<ul>
-<li>우리 서비스는 SLA 99.9의 가용성을 목표로 하는 서비스다</li>
-<li>현재 구조
-<ul>
-<li>API, Chat Server DB (Cloud SQL Mysql g1-small hdd)</li>
-<li>AI Server DB(postgreSQL + pgvector g1-small hdd)</li>
-</ul>
-</li>
-<li>현재 구조의 한계
-<ul>
-<li>API와 Chat이 하나의 DB를 공유하므로 채팅 메시지 쓰기나 삭제 작업이 증가하면 음악 기록,조회 같은 핵심 기능의 응답 시간에도 영향을 줄 수 있다.</li>
-<li>채팅은 매일 00:00부터 다음 날 00:00까지 하나의 채팅방에서 진행된다. 보관 기간은 짧지만 운영 시간 동안 메시지가 지속적으로 저장되므로 쓰기 부하가 발생한다. - 수정본</li>
-<li>DB 트래픽이 집중되면 CPU, 메모리, 디스크 I/O가 부족할 수 있다</li>
-<li>현재의 shared-core Cloud SQL 구성은 공식 SLA 적용 대상이 아니므로 서비스 가용성 목표 99.9%를 인프라 수준에서 보장하기 어렵다.</li>
-</ul>
-</li>
-<li>해결 방안
-<ul>
-<li>API DB는 핵심 기능의 99.9의 가용성을 보장하기 위해 Cloud SQL HA 구성한다.
-<ul>
-<li>로그인, 음악 기록 생성, 조회 및 플레이리스트 저장과 같은 핵심 데이터를 관리하므로 가장 높은 가용성을 적용한다.</li>
-<li>아키텍처 유형은 Active-Standby 방식을 선택하였다.
-<ul>
-<li>읽기 작업이 쓰기 작업보다 더 많은 서비스 특성상 Read Replica를 적용하는 방법도 있지만 제한적인 비용내에서 서빙을 해야하는 입장에서는 DB를 하나 더 두는건 부담이 될 수 있다.</li>
-<li>그렇기에 Read Replica 도입은 읽기 병목이 확인되는 시점에 Read Replica를 추가를 고려한다.</li>
-</ul>
-</li>
-</ul>
-</li>
-<li>AI Server DB 는 pgvector의 병목은 아직 발견되지 않았고 우리 서비스는 AI를 사용하는 기능들이 대부분 부가 기능이다. 그렇다면 초반 DB를 낮은 자원으로 시작해 AI 기능에 병목이 발생되면 인덱스 최적화를 시도하고 그래도 문제가 생기면 그때 확장을 고려한다.</li>
-<li>Chat DB는 API DB에서 분리한다.
-<ul>
-<li>채팅 메시지의 쓰기, 삭제 작업이 API DB의 CPU, 메모리를 함께 사용하면 로그인, 음악 기록 생성, 조회와 같은 핵심 기능의 응답 시간이 느려질 수 있고, 채팅 메시지는 00:00부터 23:59까지만 보관되는 휘발성 데이터이면서 부가 기능이기 때문에 높은 가용성을 보장하는 HA는 적용하지 않는다.</li>
-<li>비용이 증가하겠지만 핵심 기능 가용성을 보장하기 위해 분리하는 것이 맞다고 판단했다.</li>
-</ul>
-</li>
-</ul>
-</li>
-</ul>
-<p>참고 자료 : <a href="https://traitfinder.org/117#google_vignette">https://traitfinder.org/117#google_vignette</a></p>
-<p>참고 자료 : <a href="https://velog.io/@kny8092/API%EC%99%80-Socket-%EC%84%9C%EB%B2%84-%EB%B6%84%EB%A6%AC%EB%8A%94-%EC%B2%98%EC%9D%8C%EC%9D%B4%EC%A7%80">https://velog.io/@kny8092/API와-Socket-서버-분리는-처음이지</a></p>
-<p>참고 자료 : <a href="https://www.databricks.com/kr/blog/what-is-pgvector">https://www.databricks.com/kr/blog/what-is-pgvector</a></p>
-<p>참고 자료 : <a href="https://pearlluck.tistory.com/830">https://pearlluck.tistory.com/830</a></p>
-<p>참고 자료 : <a href="https://docs.cloud.google.com/sql/docs/operational-guidelines">https://docs.cloud.google.com/sql/docs/operational-guidelines</a></p>
-<p>참고 자료 : <a href="https://theaidatabaseblog.com/learn/vector-dimensionality/">https://theaidatabaseblog.com/learn/vector-dimensionality/</a></p>
-<p>참고 자료 : <a href="https://greatepig.tistory.com/14">https://greatepig.tistory.com/14</a></p>
-<p>참고 자료 : <a href="https://willseungh0.tistory.com/131">https://willseungh0.tistory.com/131</a></p>
-<p>참고 자료 : <a href="https://blog.naver.com/whdgml1996/222456162221">https://blog.naver.com/whdgml1996/222456162221</a></p>
-<h2>소켓 서버</h2>
-<h3>소켓 서버</h3>
-<ul>
-<li>현재 구조
-<ul>
-<li>채팅 기능이 새롭게 추가되어 HTTP API와 WebSocket 연결이 하나의 API 서버에서 함께 동작한다.</li>
-</ul>
-</li>
-<li>현재 구조의 한계
-<ul>
-<li>채팅 사용량이 증가하면 메모리, 스레드 등의 자원을 점유해 일반 API 응답 성능에도 영향을 줄 수 있다.</li>
-<li>일반 API와 채팅의 트래픽 특성이 다르지만 각각 독립적으로 확장하기 어렵다.</li>
-<li>채팅 기능의 장애가 핵심 API 기능에 영향을 줄 수 있다.
-<ul>
-<li>예를 들면 채팅 채팅 사용량이 증가하면서 장시간 유지되는 WebSocket 연결이 메모리,  이벤트 처리 자원을 계속 점유한다. 메시지가 순간적으로 몰리면 일반 HTTP 요청을 처리할 자원이 부족해져 로그인이나 음악 기록 응답 시간이 느려지거나, OOM 상태가 되어 핵심 기능까지 중단될 수 있다.</li>
-</ul>
-</li>
-</ul>
-</li>
-<li>해결 방안
-<ul>
-<li>API Server와 Chat Server를 독립된 VM으로 분리한다.</li>
-<li>로그인, 음악 기록, 플레이리스트 요청같은 핵심 기능은 API Server가 처리하고, 채팅 연결, 메시지 송수신은 Chat Server가 담당하도록 역할을 구분하고, 채팅 사용량이 증가하면 Chat Server만 독립적으로 Scale-up 또는 Scale-out을 고려한다.</li>
-</ul>
-</li>
-</ul>
-<p>참고 자료 :  <a href="https://hyem5019.tistory.com/entry/%EC%B1%84%ED%8C%85-%EC%B1%84%ED%8C%85%EB%B0%A9-%EB%A6%AC%EC%8A%A4%ED%8A%B8-%EC%B5%9C%EC%8B%A0%ED%99%94-%EC%86%8D%EB%8F%84-%EA%B0%9C%EC%84%A0">https://hyem5019.tistory.com/entry/채팅-채팅방-리스트-최신화-속도-개선</a></p>
-<p>참고 자료 : <a href="https://traitfinder.org/117#google_vignette">https://traitfinder.org/117#google_vignette</a></p>
-<p>참고 자료 :  <a href="https://velog.io/@kny8092/API%EC%99%80-Socket-%EC%84%9C%EB%B2%84-%EB%B6%84%EB%A6%AC%EB%8A%94-%EC%B2%98%EC%9D%8C%EC%9D%B4%EC%A7%80">https://velog.io/@kny8092/API와-Socket-서버-분리는-처음이지</a></p>
-<h2>Nginx</h2>
-<h3>Nginx</h3>
-<ul>
-<li>현재 구조
-<ul>
-<li>단일 e2-medium VM의 Nginx가 외부 요청의 진입점으로 동작한다.</li>
-<li>Nginx가 HTTPS 요청을 받고 Frontend, API, AI 및 WebSocket 컨테이너로 요청을 전달한다.</li>
-<li>Cloud Load Balancing을 사용하지 않고 VM의 외부 IP를 직접 노출하고 있다.</li>
-</ul>
-</li>
-<li>현재 구조의 한계
-<ul>
-<li>Nginx가 실행되는 VM에 장애가 발생하면 모든 요청을 전달할 수 없다.</li>
-<li>VM을 2대 이상으로 늘리는 순간 트래픽을 여러 VM에 분산할 방법이 필요하다.</li>
-</ul>
-</li>
-<li>해결 방안
-<ul>
-<li>기존 nginx를 제거하고 External application load balancer를 도입하기로 결정했다.</li>
-<li>정적 요청은 Frontend VM, API 요청은 API VM, WebSocket 연결은 Chat VM으로 전달한다.</li>
-<li>Nginx를 별도 VM 한 대에 배치하면 해당 VM이 외부 진입점의 단일 장애점으로 남게되고,</li>
-<li>단일 장애점을 개선하기 위해 Nginx VM을 두 대로 구성하면 추가 VM 비용뿐 아니라 장애 감지, 트래픽 전환, 설정 동기화와 인증서 갱신을 직접 관리해야 한다.</li>
-<li>Internal Application Load Balancer를 사용하지 않은 이유는</li>
-<li>우리 서비스는 아직 AI VM Scale-out을 아직 고려하지 않았다.</li>
-<li>API VM → AI VM의 트래픽이 너무 많아 장애시 다른 VM으로 트래픽 전환을 해야한다면 내부 로드밸런서를 고려해야하지만 v2 AI VM에 Scale-out을 고려하지 않았기 때문에 이 부분은 Scale-out을 고려할때 다시 내부 검토를 거친 후 결정하도록 한다.</li>
-</ul>
-</li>
-</ul>
-<p><a href="https://brunch.co.kr/@e9c7009de84443b/127">https://brunch.co.kr/@e9c7009de84443b/127</a></p>
-<p><a href="https://btcd.tistory.com/1432">https://btcd.tistory.com/1432</a></p>
-<p><a href="https://docs.cloud.google.com/load-balancing/docs/https?hl=ko">https://docs.cloud.google.com/load-balancing/docs/https?hl=ko</a></p>
-<p><a href="https://docs.cloud.google.com/load-balancing/docs/l7-internal?hl=ko">https://docs.cloud.google.com/load-balancing/docs/l7-internal?hl=ko</a></p>
-<p><a href="https://dev-wisdom.tistory.com/234">https://dev-wisdom.tistory.com/234</a></p>
-<p>급증한 사용자와 서비스의 주요 가치인 확장성을 위해 다음과 같은 문제들도 해결하고자 한다.</p>
-<ul>
-<li>특정 VM에 장애가 발생하더라도 전체 서비스가 중단되지 않아야 한다.</li>
-<li>피크 트래픽 상황에서도 CPU와 메모리 포화가 발생하지 않아야 한다.</li>
-<li>서버 장애를 빠르게 감지하고 목표 시간 안에 정상 상태로 복구할 수 있어야 한다.</li>
-<li>특정 VM이 비정상 일시 트래픽 대상에서 자동으로 제외해야 한다.</li>
-<li>트래픽이 증가하더라도 p95, p99 응답시간을 일정 수준으로 유지해야 한다.</li>
-<li>Cloud SQL의 장애가 생겨도 데이터는 유실되지 않아야 한다.</li>
-</ul>
-<h3>1.3. e2-medium 측정 기반 처리 용량</h3>
-<p>1단계에서 e2-medium(2vCPU, 4GB)을 고른 근거는 “Peak RPS 3.4, TPS 0.32 정도면 여유있게 처리 가능하다” 라고 추측하여 내린 판단이었다. 하지만 같은 서버 스펙이어도 요청의 종류(Request Mix)에 따라 실제 처리 가능한 양이 전혀 다르고, 같은 월 방문자 수라도 대부분 캐시된 공개 페이지를 보는 서비스와 로그인, 결제, 검색, 파일 업로드를 반복하는 서비스의 부하는 전혀 다르다. 서버 수용량은 정해진 요청 구성에서 지연과 오류, 자원 압력, 대기열 기준을 모두 지키며 지속적으로 처리하는 최대 부하로 정의하는 편이 정확하다.</p>
-<p>따라서 부하를 걸고 여러 수치를 보는 방식으로 e2-medium 1대의 우리 서비스 처리 용량을 측정했다.</p>
-<p>측정 환경</p>
-<ul>
-<li>대상 : e2-medium(2vCPU, 4GB), Ubuntu, Docker Compose로 4개 컨테이너 동시 구동 (Nginx, Frontend, Backend, AI Server), Cloud SQL(db-g1-small)</li>
-<li>Request Mix : 1단계 페르소나 기준
-<ul>
-<li>자물쇠 생성 45%</li>
-<li>지도에서 자물쇠 확인 45%</li>
-<li>플레이리스트 추천/저장 10%</li>
-</ul>
-</li>
-</ul>
-<p>판정 기준</p>
-<p>1차 설계에서 정한 서비스의 핵심 가치인 속도와 목표 가용성인 99.9% 를 기준으로 우리 서비스의 판정 기준을 선정했다.</p>
-<ul>
-<li>자물쇠 생성 경로 P95 지연 500ms 이하</li>
-<li>오류율 1% 미만</li>
-<li>CPU 사용률 80% 미만, CPU  throttling 지속 발생 없음</li>
-</ul>
-<p>측정 결과</p>
 
-RPS | P95 응답시간 | 에러율 | CPU 사용률 | 판정
--- | -- | -- | -- | --
-10 | 150ms | 0% | 15% | 정상
-20 | 250ms | 0% | 55% | 정상
-30 | 400ms | 0.5% | 70% | 정상이지만 기준에 근접
-50 | 800ms | 2.5% | 95% | 비정상
+# [뮤로] 2차 4단계 설계
+
+'우리 서비스에 왜 필요한지, 우리 서비스에 어떻게 적용해야 할지'에 대해서 '서비스 기준'으로 설계를 진행했다.
+
+1차 설계(1~3단계)에서 구축한 GCP 인프라(Compute Engine e2-medium 2대, Cloud SQL, Cloud Storage, Artifact Registry, Secret Manager)와 CI/CD 파이프라인(GitHub Actions, Blue-Green)을 기반으로, 2차 설계에서는 서비스가 급성장한 상황을 가정하고 이를 어떻게 확장할지를 다룬다.
+
+## 설계 대전제
+
+- **가정 1.** 우리는 급속도로 성장 중인 서비스를 운영한다.
+- **가정 2.** 2차 설계는 v2 의 기능을 기준으로 한다.
+- **가정 3.** 팀원은 총 8명으로 인프라를 운영하는 팀원은 2명이다.
+- 가정 4. 주 고객층은 국내 20대 여성이다.
+- 가정 5. 서비스에서 가장 중요하게 생각하는 가치는 확장성이다.
+
+가장 중요하게 생각하는 가치로 확장성을 선택한 이유는 서비스가 급격하게 성장하고 있는 현재, 가장 중요한 것은 성장하는 속도를 맞출 수 있는 환경이라고 생각했기 때문이다. 
+
+## [ 컨테이너 기반 서비스 확장 및 운영 자동화 설계 ] (목차)
+
+1. 현재 서비스의 성장 상황과 기존 인프라 한계 및 전략 정의
+2. Application 구조 설계
+3. 확장 방식 비교 및 클라우드 아키텍처 설정
+4. Auto Scaling 전략 설계
+5. 장애 상황과 가용성 설계
+6. CI/CD 변경사항 설계
+7. 확장 이후 발생하는 새로운 한계 분석
+
+## 1. 현재 서비스의 성장 상황과 기존 인프라 한계 및 전략 정의
+
+서비스가 타겟 연령대(10~30대)에 크게 바이럴되어 1차 설계 기준, 사용자 수가 400% 급증했다고 가정한다. 
+
+1차 설계 기준에서 서비스가 급성장한 이후 현재 서비스의 상황을 가정했다. 
+
+### 1.1. 현재 서비스의 성장 상황
+
+- 총 사용자 수 : 2만명 → 10만명
+- MAU (Monthly Active Users) : 2만명 → 10만명
+- DAU (Daily Active Users) : 5,000명 → 2.5만명
+- TS (Time Spent) : 1분 20초 → 6분 20초
+- ACU (Average Concurrent Users) : 6명 → 110명
+- MCU (Maximum Concurrent Users) : 18명 → 330명
+- 트래픽
+    - RPS(Requests Per Second) : 1.1 RPS → 10 RPS
+    - TPS (Transactions Per Second) : 0.11 TPS → 5 TPS
+- Peak 트래픽
+    - RPS(Requests Per Second) : 3.4 RPS → 30 RPS
+    - TPS (Transactions Per Second) : 0.32 TPS → 15 TPS
+
+단순히 사용자 수가 늘어나기만 한 것이 아니다. 
+
+1. 쓰기(TPS) 비중이 크게 늘었다.
+    - 자물쇠를 생성하는 유저가 늘어나는 것과 함께 v2에 추가된 기능인 취향 투표 채팅 로그 저장의 쓰기 경로가 추가되었다.
+2. 세션 시간도 크게 늘었다
+    - 취향 투표 채팅, 친구 자물쇠 기록 열람처럼 읽을 거리, 쓸 거리 자체가 늘어나서 세션 시간이 크게 늘었다.
+    - 사람이 많아지기도 했지만 한 사람이 더 오래 쓰는 것이 함께 일어난 성장이다
+
+### 1.2. 기존 인프라의 한계
+
+기존 인프라의 구조는 다음과 같다
+
+- e2-medium VM 2대 (Active-Standby)
+- Docker Compose
+- Frontend·Backend·AI Server·Nginx 4종 컨테이너
+- Cloud SQL(db-g1-small)
+- Cloud Storage
+- Artifact Registry
+- GCP Secret Manager
+- VPC Firewall
+- Cloud Logging
+
+기존 인프라의 한계를 정의하기 위해 공통으로 부하테스트를 진행했습니다. 
+
+#### **부하테스트 진행 방법 (공통)**
+
+- **테스트 대상**: Backend(API), AI Server(동기 챗봇/비동기 Cloud Tasks Consumer 분리 측정), Chat Server, Frontend — 각각 독립된 VM 1대(e2-medium = 2vCPU/4GB)를 가정
+- **테스트 환경**: 뮤로의 실제 서버 코드가 아직 없는 설계 단계이므로, 각 서비스의 엔드포인트 구성·Request Mix·부하 특성(I/O-bound/CPU-bound/커넥션 유지형)만 설계 문서 그대로 재현한 경량 mock 서버(FastAPI)를 Docker 컨테이너로 만들고, cpus/mem_limit 로 e2-medium(2vCPU/4GB) 자원을 그대로 재현해 로컬에서 측정했다.
+    - 이번 측정은 GCP 계정 자격 증명 문제로 로컬 환경에서 수행했다. 실제 코드/실제 GCP e2-medium이 준비되는 대로 동일 절차로 재검증이 필요하다.
+- **부하 도구**: k6 (RPS를 고정값으로 걸고 30~40초씩 유지하는 constant-arrival-rate방식으로, 판정 기준을 만족하는 최대 RPS를 찾을 때까지 값을 올려가며 반복 측정)
+- **판정 기준**: P95 500ms 이하, 오류율 1% 미만, CPU 80% 미만
+    - CPU는 컨테이너 자원 제한(2vCPU) 기준으로 환산한 값(= VM 전체 사용률)을 사용했다.
+
+## Backend
+
+### Backend
+
+- 현재 구조
+    - 현재 구조는 VM 1대에 (e2-medium) 4종 컨테이너로 (Frontend, Backend, AI Server, Nginx) 구성된 상태다.
+    - e2-medium 의 스펙은 2vCPU, 4GB 이다.
+- 현재 구조의 한계
+    - VM 1대에 여러 컨테이너가 존재하기 때문에 단일 장애점이 될 수 있다.
+        - VM에 장애가 나면 Frontend, Backend, AI, Nginx가 한꺼번에 멈추게 된다.
+        - 서버 장애 시, 다운 타임이 발생한다.
+    - Standby VM은 평상시 트래픽을 전혀 받지 않고 대기만 하고 있어, 늘어난 Peak RPS를 함께 분산해서 받을 수 있는 구조가 아니다. 즉 Active 1대만으로 v2 트래픽을 전부 감당해야 한다.
+    - 따라서 Backend 를 독립된 VM으로 분리하는 것이 필요하다고 판단했다.
+- 부하테스트 결과
+    - Request Mix(자물쇠 생성 45%/지도 조회 45%/플레이리스트 10%)를 걸고, Postgres는 별도 VM(관리형 Cloud SQL 대역)으로 분리한 뒤 Backend VM 1대의 순수 처리 용량만 측정했다.
+    
+    | **RPS** | **P95** | **오류율** | **CPU 사용률** | **판정** |
+    | --- | --- | --- | --- | --- |
+    | 10 | 20ms | 0% | 8% | 정상 |
+    | 20 | 18ms | 0% | 15% | 정상 |
+    | 30 (v2 Peak) | 17ms | 0% | 22% | 정상 |
+    | 50 | 17ms | 0% | 36% | 정상 |
+    | 70 | 41ms | 0% | 50% | 정상 |
+    | 90 | 36ms | 0% | 59% | 정상 |
+    | 95 | 137ms | 0% | 65% | 정상이지만,
+    지연 급등 시작 |
+    | 100 | 2,780ms | 0%(대기열 초과로 처리 못한 요청 발생) | 측정 불가(과부하) | 비정상 |
+    - 검증된 지속 처리량 : 약 90~95 RPS
+- 결론 및 해결 방안
+    - 결론 : e2-medium 1대
+    - e2-medium 1대만으로도 v2의 Peak RPS(30)의 3배가 넘는 90 RPS 까지 안정적으로 처리한다.
+    - VM 1대인 이유
+        - 백엔드를 별도의 VM 1대로 분리해도 SPOF 문제는 여전히 남아있다. 하지만 VM 2대로 이중화해도 완전한 이중화는 아니다. 같은 Zone에 두면 Zone 장애 시 2대가 동시에 죽고, 이걸 막으려면 멀티 AZ 구성까지 갖춰야 진짜 이중화가 된다.
+        - 이번 부하테스트로 e2-medium 1대가 목표 트래픽(Peak 30RPS)의 3배(90RPS)까지 처리 가능하다는 게 확인됐기 때문에 처리 용량 때문에 2대가 필요한 상황은 아니다.
+        - 이중화에 비용을 쓰는 것보다, 지금은 1대로 운영하며 v1 목표 가용성(99.9%, 일 다운타임 허용치 약 1분 26초) 안에서 장애를 감내하고, 사용자 수가 더 늘어나서 서버 대수를 확장해야 하고 더 높은 가용성을 요구하게 되는 시점에 이중화를 제대로 갖추는 게 더 합리적이라고 판단했다
+    - e2-medium인 이유
+        - 1단계에서 이미 검증된 스펙이고, 이번 부하테스트에서도 안정적으로 요청을 처리하는 것이 확인되어 스펙을 바꿀 근거가 없다고 판단했다.
+        - VM이 1대이기 때문에 스펙을 줄이는 것은 위험성을 높일 뿐이라고 판단했다. 현재의 스펙이 Peak 트래픽의 3배를 안정적으로 버티지만, 사용자가 시간에 따라 따르게 증가하고 있기 때문에 스펙을 줄이게 되면 가까운 시일 내에 서버 대수를 늘리게 될 것이라고 판단했다. 따라서 서버 대수를 1대로 유지하는 것이 더 합리적인 판단이라고 생각했다.
+    - Scale-Up 이 필요한 경우
+        - Scale-Up 은 SPOF 문제도 해결하지 못하고, 스펙이 오를수록 시간당 단가가 커지고, 트래픽이 적은 새벽 시간에도 큰 비용을 그대로 지불해야 한다.
+        - 또한 피크 트래픽을 기준으로 서버 사양을 결정하면 트래픽이 적은 시간에도 동일한 VM 비용을 계속 지불해야 하기 때문에 비용적으로 손해이다. 현재 사용자수는 크게 증가했지만 인프라 가용 금액이 크게 늘어나지 않은 시점에서는 Scale-Up을 우선적으로 고려하는 것은 불필요하다고 판단했다.
+        - 하지만 기존 구조를 유지하면 되기 때문에 운영 복잡도가 낮다. 따라서 예측하지 못한 CPU 사용률 급증으로 서버가 중지된 경우, 우선적으로 Scale-Up을 통해 빠른 대응을 하는 것을 고려한다.
+    - Scale-Out 이 필요한 경우
+        - Scale-Out은 인스턴수 개수를 늘리는 방식이라 상한이 Scale-UP 보다 높다.
+        - 인스턴스 중 하나가 죽어도 로드밸런싱을 통해 나머지가 트래픽을 나눠 받을 수 있기 때문에 SPOF 문제가 해소된다.
+        - 운영 복잡도는 늘어난다. 오토스케일링 정책, 다중 인스턴스 배포 파이프라인, Google Cloud Run과 Google Kubernetes Engine(GKE) 등의 검토와 도입이 새로 필요하기 때문이다. 만약 추후 Scale-Out 을 통해 서버 대수를 늘리게 되어 관리해야 하는 컨테이너의 수가 많아진다면 위 사항들을 검토한다.
+        - 트래픽이 늘어나서 검증된 지속 처리량에 피크 트래픽이 근접하거나, SPOF를 더는 감내할 수 없다고 판단되는 시점(장애 발생 시 브랜드 신뢰도 리스크가 커졌을 때)에는 Scale-Out으로 VM을 2대 이상으로 전환한다.
+- 참고자료 : https://engineerinsight.tistory.com/415#google_vignette
+- 참고자료 : https://docs.cloud.google.com/network-connectivity/docs/interconnect/tutorials/dedicated-creating-999-availability?hl=ko
+
+## AI Server
+
+### AI Server
+
+- 현재 구조
+    - 현재 구조는 VM 1대에 (e2-medium) 4종 컨테이너로 (Frontend, Backend, AI Server, Nginx) 구성된 상태다.
+    - e2-medium 의 스펙은 2vCPU, 4GB 이다.
+- 현재 구조의 한계
+    - VM 1대에 여러 컨테이너가 존재하기 때문에 단일 장애점이 될 수 있다.
+        - VM에 장애가 나면 Frontend, Backend, AI, Nginx가 한꺼번에 멈추게 된다.
+        - 서버 장애 시, 다운 타임이 발생한다.
+    - Standby VM은 평상시 트래픽을 전혀 받지 않고 대기만 하고 있어, 늘어난 Peak RPS를 함께 분산해서 받을 수 있는 구조가 아니다. 즉 Active 1대만으로 v2 트래픽을 전부 감당해야 한다.
+    - Backend와 AI Server는 부하의 특성이 다르다. Backend 는 짧은 API 응답과 DB 조회가 반복되는 I/O 위주의 작업이고, AI Server는 추천 연산처럼 순간적으로 CPU를 많이 쓰는 작업이다. 두 서버를 같은 인스턴스 그룹에서 함께 스케일링하면, Backend 트래픽이 몰릴 때 AI Server 자원까지 함께 늘어나고 낭비가 생긴다.
+    - 따라서 AI Server 를 독립된 VM으로 분리하는 것이 필요하다고 판단했다.
+    - v2에 존재하는 AI 의 기능은 기억 탐색 챗봇, 사진 기반 음악 추천, 취향 투표 주제 선정, 플레이리스트 추천, 개인화 월별 리포트 생성 이 있다.
+        - 백엔드와 마찬가지로 사용자가 급증하고 있는 현재 상황에서 VM 1대로만 운영을 지속했을 때, CPU 사용량이 급증하여 서버가 느려지거나 다운될 위험이 크다.
+- 부하테스트 결과
+    - **기억 탐색 챗봇 (동기 경로만 분리 측정)**
+    
+    | **RPS** | **P95** | **오류율** | **CPU 사용률** | **판정** |
+    | --- | --- | --- | --- | --- |
+    | 2 | 302ms | 0% | 29% | 정상 |
+    | 4 | 301ms | 0% | 58% | 정상 |
+    | 6 | 302ms | 0% | 85% | 정상(응답시간)이지만 CPU 기준(80%) 초과 |
+    | 7 | 2,610ms | 0% | 93% | 비정상 |
+    | 10 | 14,750ms | 0%(대기열 초과) | 93% | 비정상 |
+    | 20 | 34,250ms | 0%(대기열 초과) | 95% | 비정상 |
+    - 검증된 지속 처리량 : 약 6 RPS. 워커(2개)가 완전히 포화되기 직전까지는 응답시간이 300ms대로 유지되다가, 포화되는 순간(7RPS) 응답시간이 300ms→2.6초로 폭발적으로 튀는 것이 나타났다.
+    
+    - **AI Server 비동기 작업 처리 용량 측정 (사진추천·취향투표·플레이리스트·월간리포트)**
+        - 해당 측정 값으로 아래의 큐에 대한 분석에도 사용한다.
+        - Cloud Tasks 큐는 아직 실제로 구성하지 않았고, k6가 Cloud Tasks의 dispatch를 흉내내어 각 엔드포인트에 직접 요청을 보내는 방식으로 Consumer 단의 처리 한계만 측정함
+    
+    | RPS | 오류율 | CPU 사용률 | 판정 |
+    | --- | --- | --- | --- |
+    | 1 | 0% | 37% | 정상 |
+    | 2 | 0% | 67% | 정상 |
+    | 3 | 7.69% | 92% | 비정상 |
+    | 4 | 2.83% | 93% | 비정상 |
+    | 5 | 0.84%(단, P95 22초) | 95% | 비정상 |
+    - 검증된 지속 처리량 : 약 2 RPS
+        - 실제 Cloud Tasks를 도입한 뒤에 한 번 더 검증이 필요하다.
+- 결론 및 해결 방안
+    - 결론 : e2-medium **2대**
+    - **VM 대수 (2대 이유)**
+        - Backend는 1대로도 목표 트래픽의 3배(90RPS)를 처리해 여유가 컸지만, AI Server는 1대의 처리량이 동기 6RPS, 비동기 2RPS로 절대적으로 낮다. 이 숫자 자체가 이미 여유가 거의 없는 수준이라, Backend에 적용했던 1대로 충분하다는 논리가 AI Server에는 적용되지 않는다.
+        - 2대로 구성하면 총 처리량이 동기 약 12RPS, 비동기 약 4RPS로 늘어나게 된다.
+        - 처리 용량 여유가 없는 상태에서 1대에 전부 몰아넣으면, 그 1대가 죽는 순간 AI 기능 전체가 동시에 멈춘다. 2대로 나눠두면 1대가 죽어도 나머지 1대가 절반 수준은 계속 감당할 수 있어, 완전 정지 대신 저하된 성능으로라도 서비스가 유지된다.
+        - 또한 핵심 기능인 지도와 자물쇠 생성은 AI가 사용되지 않기 때문에 2대로 운영이 가능하다고 판단했다.
+    - **e2-medium인 이유**
+        - Backend와 마찬가지로 1단계에서 검증된 스펙이고, 이번 부하테스트로 스펙을 낮추면(e2-small 등) 이미 타이트한 처리량(6RPS/2RPS)이 더 줄어들어 위험이 커지므로 고려하지 않는다
+    - **Scale-Up 이 필요한 경우**
+        - AI Server는 이미 처리 용량 여유가 없는 상태이므로, Scale-Up으로 CPU 코어를 늘리면 처리량을 단기간에 끌어올릴 수 있다.
+        - 다만 Scale-Up은 VM을 1대로 유지하는 전략이라, 그 1대에 장애가 나면 Backend처럼 여유 있게 버티는 게 아니라 AI 기능 전체가 완전히 멈춘다. 원래도 처리 용량이 타이트한 AI Server에게 이 리스크는 더 크게 다가온다.
+        - 그래서 Scale-Up은 예상치 못한 순간적 CPU 급증에 대한 임시 대응으로만 쓰고, 상시적인 트래픽 증가에 대한 해법으로는 Scale-Out을 우선한다.
+    - **Scale-Out 이 필요한 경우**
+        - 검증된 지속 처리량에 실제 AI 요청 트래픽이 근접하게 되면, 2대를 3대 이상으로 늘리는 것을 우선 검토한다. AI Server는 처음부터 여유가 크지 않으므로, Backend보다 이 임계점에 더 빨리 도달할 수 있다는 것을 감안해 모니터링 주기를 Backend보다 짧게 가져간다.
+
+## 큐
+
+### 큐
+
+- 현재 구조
+    - v1에서는 AI 기능(기억 탐색 챗봇, 사진 기반 음악 추천, 취향 투표 주제 선정, 플레이리스트 추천, 개인화 월별 리포트 생성)은 모두 동기 방식으로 처리된다.
+    - 사용자의 요청이 들어오면 AI Server가 즉시 연산을 수행하고, 그 결과를 응답으로 바로 반환하는 구조다. 별도의 큐 없이 요청과 응답으로 이루어진다.
+- 현재 구조의 한계
+    - 모든 AI 요청이 동기적으로 즉시 처리되기 때문에, 요청이 순간적으로 몰리면 AI Server의 CPU 사용량이 그대로 급증한다.
+    - 특히 취향 투표 주제 선정, 개인화 월별 리포트 생성처럼 실시간 응답이 필요 없는 배치성 작업까지 실시간 요청과 동일하게 처리되고 있어, 피크 시간대 부하를 분산시키지 못한다.
+    - 큐가 없기 때문에 순간적으로 요청이 몰릴 경우 이를 억제할 수단이 없고, AI Server의 처리 용량을 넘어서는 요청은 응답 지연이나 실패로 이어진다.
+- **부하테스트로 얻은 설정값**
+    - AI Server 비동기 작업 처리 용량 측정(위 AI Server 파트, 검증된 지속 처리량 1대에 약 2RPS)를 그대로 Cloud Tasks 큐 설정에 반영한다.
+- 해결 방안
+    - 큐의 rate limit를 2RPS 에 맞게 설정하고, AI Server를 증설하면 이 rate limit 값도  함께 비례해서 올려야 한다. 현재는 2대로 설정했기 때문에 합계 4까지만 동시 전달 가능하다.
+    - AI 기능을 실시간성 요구 수준에 따라 나누고, 큐를 도입하여 비동기 처리 구조로 전환한다.
+    - 기능 분류
+        - 기억 탐색 챗봇 → 동기 유지 (실시간 응답 필요)
+        - 사진 기반 음악 추천 → 큐
+        - 취향 투표 주제 선정 → 큐 + 배치 처리
+        - 플레이리스트 추천 → 큐
+        - 개인화 월별 리포트 생성 → 큐 + 배치 처리
+    - 인프라 구성
+        - Backend는 Producer 역할로, 사용자 요청을 받으면 AI 연산 작업을 큐에 적재하고 즉시 응답한다.
+        - AI Server는 Consumer 역할로, 큐에서 작업을 꺼내 순차적으로 처리한다.
+        - 큐 자체는 별도 관리형 서비스로 분리하여, VM(Backend, AI Server) 장애와 무관하게 메시지가 유실되지 않도록 한다.
+    - Scale-Out과의 연계
+        - 관리형 서비스이기 때문에, 별도 VM을 직접 만들 필요가 없다.
+
+## Cloud Storage
+
+### Cloud Storage
+
+- 현재 구조
+    - 사용자가 업로드하는 이미지는 GCS에 저장하고 있다.
+    - DB에는 파일 자체가 아닌 GCS 상의 경로만 저장하는 구조로, VM 인스턴스와 무관하게 파일이 유지된다.
+- 현재 구조의 한계
+    - 별도로 보이는 한계 없음. 이미지 저장은 이미 VM 로컬 디스크가 아닌 GCS를 통해 처리되고 있어, Scale-Out 시 인스턴스 간 파일 공유 문제나 VM 장애로 인한 이미지 유실 위험은 해당되지 않는다.
+- 해결 방안
+    - 별도 조치가 불필요하다고 판단했다. 현재 구조를 유지한다.
+
+## Frontend
+
+### Frontend
+
+|  RPS | 시간 | 평균 | p95 | p99 | 최대 |
+| --- | --- | --- | --- | --- | --- |
+| 10 | 10분 | 8.12ms | 12ms | 17ms | 22ms |
+| 30 | 5분 | 7.57ms | 11ms | 14ms | 23ms |
+| 10 | 3분 | 7.64ms | 10ms | 13ms | 19ms |
+- CPU 최대 13.61%, 평균 6.46%
+- 메모리 최대 88.09MIB
+- 현재 구조
+    - 단일 e2-medium VM에서 Frontend, Backend, AI Server를 Docker Compose로 운영하고 있다. 프론트엔드 제공과 배포가 해당 VM에 의존하며, 프론트엔드는 하루 1~3회 배포된다.
+- 현재 구조의 한계
+    - VM 장애 시 프론트엔드 컨테이너까지 함께 중단되고, 프론트엔드 컨테이너를 교체하는 과정에서 일시적인 요청 실패가 발생할 수 있다.
+- 해결 방안
+    - 최대 부하인 30 RPS에서 평균 응답시간은 7.57ms, p95는 11ms, p99는 14ms로 안정적이었고, Normal 구간의 p95 12ms와 비교해 Peak 구간에서도 응답시간이 증가하지 않았다. 따라서 요청량 증가에 따른 성능 저하는 확인되지 않았다.
+    - 따라서 현재 목표인 최대 30 RPS를 처리하기 위한 Scale-up이나 성능 목적의 수평 확장은 필요하지 않다고 판단했다.
+
+## DB (mysql, postgreSQL)
+
+### Backend DB (RPS)
+
+| RPS | p95 | 오류율 | CPU 사용률 | 판정 |
+| --- | --- | --- | --- | --- |
+| 5 | 372.81 ms | 0.00% | 38.2% | 통과 |
+| 10 | 359.66 ms | 0.00% | 76.7% | 통과 |
+| 15 | **8,003.67 ms** | **84.13%** | 108.6% | **실패** |
+| 10 | 356.13 ms | 0.00% | 74.9% | 통과 |
+
+### Backend DB (TPS)
+
+| 목표 TPS | p95 | 오류율 | 누락 | 판정 |
+| --- | --- | --- | --- | --- |
+| 5 | 13.62 ms | 0.00% | 0 | 통과 |
+| 10 | 11.89 ms | 0.00% | 0 | 통과 |
+| 15 | 11.42 ms | 0.00% | 0 | 통과 |
+| 20 | 9.38 ms | 0.00% | 0 | 통과 |
+| 30 | 7.09 ms | 0.00% | 0 | 통과 |
+| 40 | 6.20 ms | 0.00% | 0 | 통과 |
+| 60 | 4.73 ms | 0.00% | 0 | 통과 |
+
+### AI DB
+
+| 목표 RPS | p95 | p99 | 누락 | 판정 |
+| --- | --- | --- | --- | --- |
+| 30 | 7.69 ms | 9.72 ms | 0 | 통과 |
+| 100 | 4.22 ms | 6.31 ms | 0 | 통과 |
+| 300 | 2.77 ms | 27.51 ms | 0 | 통과 |
+| 600 | 2.34 ms | 50.43 ms | 0 | 통과 |
+
+- 현재 구조
+    - API, Chat Server DB (Cloud SQL Mysql g1-small sdd)
+    - AI Server DB(postgreSQL + pgvector g1-small sdd)
+- 현재 구조의 한계
+    - API 서버와 Chat 서버가 하나의 DB를 공유하기 때문에 채팅 메시지 쓰기나 삭제가 증가하면 음악 기록 및 조회와 같은 핵심 API의 응답시간에도 영향을 줄 수 있다.
+    - 부하테스트 결과 Backend DB는 15 RPS부터 p95의 응답시간이 8,000ms를 초과하며 오류율이 84%까지 증가했다.
+    - 현재 MySQL과 PostgreSQL 인스턴스가 단일 존 구성이므로, 인스턴스 또는 존 장애 시 DB를 사용하는 서비스 전체가 중단될 수 있다.
+    - AI DB는 동시 접속자 5명부터 CPU가 포화 상태가 되었고 동시 접속자가 늘어나면 늘어날 수록 지연시간이 늘어나며, 150명부터 연결 자체가 거부되었다.
+- 해결 방안
+    - Backend DB 조회 요청이 급증하면서 응답시간이 큰 폭으로 증가하게 됐지만, 쓰기(TPS) 자체는 60 TPS 기준 p95 4.73ms로 비교적 안정적인 모습이였다.
+    - 그렇다면 해결할 수 있는 방안들은 다음과 같다.
+        - Scale-up
+            - 기존 서버 스펙 자체를 올리는 방법으로 지금 당장 급한 문제들은 해결할 수 있게 되지만, 단일 장애점이라는 문제는 여전히 해결하지 못하고, 성능 폭이 크면 클수록 비용도 기하급수적으로 늘어난다.
+            
+        - 읽기 복제본(Read Replica) 생성
+            - Read Replica를 만들게 되면 가장 먼저 고려해야할점들이 존재한다
+                - 데이터 정합성이 중요한가?
+                    - Read Replica를 도입할때 가장 많이 겪는 문제는 복제 지연(Replication Lag)입니다. Primary에 데이터를 쓰고나서, 그 변경 사항이 Replica에 반영되기가지는 짧지만 분명한 시간차가 존재합니다.
+                    - 그렇기에 데이터 정합성을 보장해야 하는 서비스에는 Read Replica 도입에 신중해야합니다.
+                - 읽기 작업이 쓰기 작업보다 월등히 많은 서비스 인가?
+                    - Read Replica는 읽기 작업을 원본과 읽기 전용 복제본으로 나눠서
+                    - 쓰기는 원본 DB만, 읽기는 Replica에 분산 시키는 구조입니다.
+                    - 읽기 요청과 쓰기 요청을 분산하여 부하를 분산하게 됩니다.
+                    
+        - Sharding
+            - Sharding이 필요할때는 언제인가?
+                - 단일 테이블의 데이터가 너무 커져서, 인덱스를 잘 타도 물리적인 디스크 I/O 자체가 병목인 경우
+                - 쓰기 트래픽 자체가 Primary 한대의 처리량을 넘어서는 경우
+                - 특정 대형 테이블(주문, 로그)이 전체 데이터베이스 용량의 대부분을 차지하는 경우
+            - 샤딩은 수평 확장으로 하나의 큰 테이블을 여러 데이터베이스에 행 단위로 나눠 저장하는 방식입니다. 그렇기에 읽기뿐만 아니라 쓰기까지 분산시킬 수 있는 전략입니다. 의미만 들으면 만능인거 같지만 단점도 존재합니다.
+            - 만약 한번 데이터를 여러 샤드에 흩어놓으면, 다시 합치거나 재분배하는 작업 자체가 대규모 마이그레이션일 수 있습니다.
+            - 또한 애플리케이션 코드 복잡도가 크게 늘어납니다. 트랜잭션 범위, 조인, 통계 쿼리 등 기존의 당연했던 것들을 다시 설계 해야합니다. 이렇기에 샤딩은 데이터 자체를 쪼개는 훨씬 근본적이고 되돌리기 어려운 결정입니다.
+            
+        - 고가용성 (HA) 구성
+            - 단일 존 장애에 대응하기 위해 Cloud SQL을 Primary–Standby 구조로 구성한다.
+            - HA 구성은 성능 향상이 아닌 장애 대응이라는데 목표를 두고 있다. 예를 들면
+                - 단일 존 장애 대응
+                - DB 단일 장애점 완화
+                - 장애 발생 시 Failover 지원
+                - 데이터 손실 위험 감소
+            - 그리고 Standby 인스턴스는 평상시 읽기 요청을 처리하지 않으므로, 읽기 성능을 확장하려면 별도의 Read Replica가 필요하다.
+        
+    - 이러한 DB 확장 방식에 대하여 조사한 결과로 서비스별 DB 확장 방식을 정하도록 한다.
+    
+    #### AI DB
+    
+    - AI DB의 부하테스트 결론은 다음과 같다.
+        - 벡터 검색 p95: 7.50 ms
+        - 벡터 저장 p95: 11.03 ms
+        - AI DB CPU: 최대 12.2%
+        - AI DB 메모리: 약 1.724 GiB / 3.75GiB (RPS 600 기준)
+    - 지정한 정상·피크 부하에서는 AI DB의 성능 병목이 생기지 않았다. 따라서 현재 목표 트래픽을 처리하기 위한 즉각적인 Scale-up 필요성은 낮다고 판단했으며 그렇기에 현 사양을 유지하기로 하였다.
+    
+    #### Backend DB
+    
+    - Backend DB는 쓰기 성능에는 여유가 있지만 읽기 요청에서 병목이 발생한 부하 테스트 결과를 근거로 같은 스펙에 Read Replica를 선택했다. 이는 현재 가장 큰 병목인 읽기 요청을 완화하면서 Sharding보다 변경 및 운영 부담이 낮은 방식이기 때문이다.
+    - HA 구성은 Primary 또는 존 장애 시 Standby로 Failover하여 단일 장애점을 완화하지만, Standby는 평상시 읽기 요청을 대신 처리해주지 않는다. 따라서 읽기 요청이 많은 현재 서비스에 HA만 적용하더라도 부하 테스트에서 확인한 읽기 병목은 개선되지 않는다.
+    - 또한 HA 구성을 한다고 해도 동일한 사양의 Standby로 Failover한 이후 같은 과부하가 반복되기 때문에 현재 확인된 읽기 병목을 우선 해결하기 위해 HA 구성 대신 Read Replica 3대를 먼저 도입하는 것으로 결정했다.
+    - 3대를 선택한 이유는 부하테스트 결과로 10RPS 까지는 안전하게 버틸 수 있다는 것을 근거가 있기 때문에 3대로 두어 30 RPS를 안전하게 버티도록 한다.
+    
+    #### Chat DB
+    
+    - Chat DB는 Backend DB에서 분리한다.
+        - 피크 구간에서 Chat DB의 CPU 사용률은 낮았지만, 메모리는 약 600MiB까지 사용했다. 같은 시험에서 Backend DB도 약 1GiB의 메모리를 사용했기 때문에 두 결과를  합치면 약 1.6GiB이다.
+        - 따라서 API와 Chat이 하나의 DB 인스턴스를 계속 공유하면 트래픽 증가 시 메모리여유가 빠르게 줄어들 수 있고, 채팅 메시지의 저장 및 삭제 작업이 Backend DB와 동일한 CPU, 메모리, 디스크 I/O 및 DB 커넥션을 사용하면 핵심 기능의 응답시간에 영향을 줄 수 있다.
+        
+        - 결론 : Chat DB는 CPU 병목보다 Backend DB와의 자원 영향 및 장애 영향 전파를 방지하기 위해 별도의 DB로 분리한다.
+        - 채팅 서비스는 현재 서비스에서 부가 기능에 해당하고, Chat DB로 부하테스트를 진행 했을때 피크 트래픽에도 넉넉하게 트래픽을 처리했다. 그렇기에 DB를 분리해도 문제가 없을것으로 판단했다.
+        - 또한 스펙은 똑같은 g1-small로 선택한다.
+            - CPU는 g1-micro와 g1-small이 CPU가 같기 때문에 문제는 없지만 Chat DB부하테스트에서 메모리 사용률이 617.6 MiB 이기 때문에 사용자가 늘어나게 되면 메모리가 부족해질 수 있다.
+            - 또한 비용차이는 10달러 정도기 때문에 크게 문제가 없을 것으로 판단했다.
+        - Backend DB와 Chat DB를 분리하며 추가 인스턴스 비용은 발생하지만, 채팅 트래픽과 장애로부터 로그인, 음악 기록 생성 및 조회 등과 같은 핵심 기능을 보호하기 위한 비용으로 판단한다.
+
+참고 자료: https://www.linkedin.com/pulse/lessons-cloud-resilience-unpacking-june-12-2025-gcp-outage-hanjra-pzg0c/
+
+참고 자료 : https://blog.naver.com/classmethodkr/224011630969
+
+참고 자료 : https://traitfinder.org/117#google_vignette
+
+참고 자료 : https://velog.io/@kny8092/API%EC%99%80-Socket-%EC%84%9C%EB%B2%84-%EB%B6%84%EB%A6%AC%EB%8A%94-%EC%B2%98%EC%9D%8C%EC%9D%B4%EC%A7%80
+
+참고 자료 : https://www.databricks.com/kr/blog/what-is-pgvector
+
+참고 자료 : https://pearlluck.tistory.com/830
+
+참고 자료 : https://docs.cloud.google.com/sql/docs/operational-guidelines
+
+참고 자료 : https://theaidatabaseblog.com/learn/vector-dimensionality/
+
+참고 자료 : https://greatepig.tistory.com/14
+
+참고 자료 : https://willseungh0.tistory.com/131
+
+참고 자료 : https://blog.naver.com/whdgml1996/222456162221
+
+## 소켓 서버
+
+### Socket
+
+| 구간 | 동시 연결 | 메시지 TPS | 전송·ACK | ACK p95 | 오류율 | 판정 |
+| --- | --- | --- | --- | --- | --- | --- |
+| 정상 | 112명 | 5 | 3,000건 | 11.68 ms | 0.00% | 통과 |
+| 피크 | 336명 | 15 | 4,480건 | 9.43 ms | 0.00% | 통과 |
+| 회복 | 112명 | 5 | 901건 | 10.58 ms | 0.00% | 통과 |
+- 연결 성공: 336 / 336
+- 총 전송: 8,381건
+- 총 ACK: 8,381건
+- 총 수신: 33,524건 = 전송량의 4배
+- Socket 앱 CPU: 최대 38.8%
+- Socket DB CPU: 최대 7.2%
+- Socket 앱 메모리: 약 76.6 MiB / 4 GiB
+- Socket DB 메모리: 약 617.6 MiB / 3.75 GiB
+
+피크 336명 조건까지 연결 실패, 메시지 유실, ACK 누락 및 DB 병목은 관찰되지 않았다.
+
+- 현재 구조
+    - 채팅 기능이 새롭게 추가되어 HTTP API와 WebSocket 연결이 하나의 API 서버에서 함께 동작한다.
+- 현재 구조의 한계
+    - 일반 API과 채팅의 트래픽 특성이 달라 각각 독립적으로 확장하기 어렵다.
+    - 채팅 사용량이 증가하면 세션 정보와 송수신 버퍼등의 자원을 점유해 일반 API 응답 성능에도 영향을 줄 수 있다.
+        - 예를 들면 채팅 채팅 사용량이 증가하면서 장시간 유지되는 WebSocket 연결의 세션 정보와 송수신 버퍼가 메모리를 지속적으로 사용하게 된다.
+        - 또한 메시지가 순간적으로 몰리면 일반 HTTP 요청을 처리할 자원이 부족해져 로그인이나 음악 기록 응답 시간이 느려지거나와 같은 핵심 기능에까지 영향을 줄 수 있다.
+- 해결 방안
+    - API Server와 Chat Server를 독립된 VM으로 분리한다.
+    - 로그인, 음악 기록, 플레이리스트 요청같은 핵심 기능은 API Server가 처리하고, 채팅 연결, 메시지 송수신은 Chat Server가 담당하도록 역할을 구분한다.
+    - 부하테스트로 성능을 검사했을때 피크 트래픽 기준
+        - Socket 앱 CPU: 최대 38.8%
+        - Socket 앱 메모리: 약 76.6 MiB / 4 GiB
+    - CPU와 메모리 모두 현재 피크 트래픽을 처리할 수 있는 여유가 확인되었고,  메모리 사용량은 전체 4GiB 중 약 2%에 불과해 현재 연결 수에서 메모리 부족 가능성은 낮다고 판단했다.
+    - 따라서 현재 목표 피크 트래픽을 처리하기 위한 추가적인 Scale-up이나 수평 확장은 적용하지 않고 Chat Server VM 한 대를 운영하기로 결정했다.
+
+참고 자료 :  https://hyem5019.tistory.com/entry/%EC%B1%84%ED%8C%85-%EC%B1%84%ED%8C%85%EB%B0%A9-%EB%A6%AC%EC%8A%A4%ED%8A%B8-%EC%B5%9C%EC%8B%A0%ED%99%94-%EC%86%8D%EB%8F%84-%EA%B0%9C%EC%84%A0
+
+참고 자료 : https://traitfinder.org/117#google_vignette
+
+참고 자료 :  https://velog.io/@kny8092/API%EC%99%80-Socket-%EC%84%9C%EB%B2%84-%EB%B6%84%EB%A6%AC%EB%8A%94-%EC%B2%98%EC%9D%8C%EC%9D%B4%EC%A7%80
+
+## Nginx
+
+### Nginx
+
+- 현재 구조
+    - 단일 e2-medium VM에서 실행되는 Nginx가 모든 외부 요청의 진입점 역할을 한다.
+    - Nginx는 HTTPS 요청을 수신한 뒤 요청 경로에 따라 Frontend, API, AI, WebSocket 컨테이너로 전달한다.
+    - Nginx VM의 외부 IP를 직접 노출하고 있다.
+- 현재 구조의 한계
+    - Nginx가 실행되는 VM에 장애가 발생하면 모든 요청을 전달할 수 없다.
+    - VM을 2대 이상으로 늘리는 순간 트래픽을 여러 VM에 분산할 방법이 필요하다.
+- 해결 방안
+    - 기존 Nginx를 제거하고 External application load balancer를 도입하기로 결정했다.
+    - 정적 요청은 Frontend VM, API 요청은 API VM, WebSocket 연결은 Chat VM으로 전달한다.
+    - Nginx를 별도 VM 한 대에 배치하면 해당 VM이 외부 진입점의 단일 장애점으로 남게되고,
+    - 단일 장애점을 개선하기 위해 Nginx VM을 두 대로 구성하면 추가 VM 비용뿐 아니라 장애 감지, 트래픽 전환, 설정 동기화와 인증서 갱신을 직접 관리해야 한다.
+    
+- Internal Load Balancer를 사용하지 않는 이유
+    - Internal Load Balance는 내부 IP를 진입점으로 사용하며, 같은 VPC 또는 VPN등으로 연결된 네트워크의 내부 요청을 분산하는 용도다. 따라서 사용자가 서비스에 직접 접근해야 하는 현재 구조의 외부 진입점으로는 적합하지 않다고 판단했다.
+    
+
+https://docs.cloud.google.com/load-balancing/docs/l7-internal
+
+https://brunch.co.kr/@e9c7009de84443b/127
+
+https://btcd.tistory.com/1432
+
+https://docs.cloud.google.com/load-balancing/docs/https?hl=ko
+
+https://docs.cloud.google.com/load-balancing/docs/l7-internal?hl=ko
+
+https://dev-wisdom.tistory.com/234
+
+급증한 사용자와 서비스의 주요 가치인 확장성을 위해 다음과 같은 문제들도 해결하고자 한다.
+
+- 특정 VM에 장애가 발생하더라도 전체 서비스가 중단되지 않아야 한다.
+- 피크 트래픽 상황에서도 CPU와 메모리 포화가 발생하지 않아야 한다.
+- 서버 장애를 빠르게 감지하고 목표 시간 안에 정상 상태로 복구할 수 있어야 한다.
+- 특정 VM이 비정상 일시 트래픽 대상에서 자동으로 제외해야 한다.
+- 트래픽이 증가하더라도 p95, p99 응답시간을 일정 수준으로 유지해야 한다.
+- Cloud SQL의 장애가 생겨도 데이터는 유실되지 않아야 한다.
+
+---
+
+## 2. Application 구조 설계
+
+위에서 이미 어떤 인스턴스를 몇대를 쓸 것인지를 산정했기 때문에, Application 구조 설계에서는 인스턴스 구성을 정리하고, 그 외의 사항들을 설계한다.  
+
+### 2.1 서비스별 Application Instance 구성
+
+| 서비스 | 인스턴스 수 | VM 스펙 | 역할 |
+| --- | --- | --- | --- |
+| Frontend | 1대 | e2-medium | 정적 자원, 화면 서빙 |
+| Backend(API) | 1대 | e2-medium | 인증, 자물쇠 CRUD, 지도, 플레이리스트 등 핵심 API, Queue Producer 역할 |
+| AI Server | 2대 | e2-medium | 기억 탐색 챗봇(동기), 사진 추천/취향투표/월간 리포트(비동기, Queue Consumer 역할) |
+| Chat Server | 1대 | e2-medium | 채팅 WebSocket 연결 및 메시지 송수신 |
+
+### 2.2 장애 Instance의 자동 제외
+
+- 실시간성 및 금융/커머스 서비스에 비해서는 빠른 장애 격리가 필요하지 않다고 판단했기 때문에 ALB의 Health Check 로 15초마다 각 인스턴스를 확인하고, 3회 연속 실패하면 약 10초 내에 해당 인스턴스를 비정상으로 판단해 트래픽 분배 대상에서 제외한다.
+- 이 헬스체크는 각 서비스의 /health 엔드포인트에 붙이되, 프로세스가 떠 있는지가 아니라 실제로 요청을 처리할 준비가 되었는지(DB 커넥션 확보 여부 등)까지 확인하도록 만든다.
+
+참고자료 : https://docs.cloud.google.com/load-balancing/docs/health-checks?hl=ko
+참고자료 : https://repost.aws/questions/QUeIvmTS1pR9K2VOGe48w7wQ/how-to-determine-target-group-health-check-settings
+
+### 2.3 신규 Instance 추가 시 트래픽 수신 절차
+
+- 새 VM을 추가하면 Artifact Registry에서 해당 서비스의 최신 태그 이미지를 pull하고, 컨테이너를 기동한 뒤, Health Check를 통과해야만 ALB가 실제 트래픽을 흘려보낸다.
+    - 즉 신규 인스턴스 반드시 Health Check를 통과해야 한다. 이 순서를 지키지 않으면 아직 준비되지 않은 인스턴스로 요청이 흘러가 오류로 이어질 수 있다.
+
+### 2.4 Stateless 여부 점검
+
+여러 개의 인스턴스를 운영하려면, 먼저 애플리케이션이 Stateless한지 점검해야 한다. 인스턴스가 언제든 늘어나거나 줄어들 수 있고, 사용자의 요청이 매번 다른 인스턴스로 갈 수 있기 때문이다. 
+
+현재 애플리케이션에 로컬에 상태를 저장하고 있는 부분이 있는지 점검했다
+
+- Session
+    - X
+    - JWT 기반 인증으로 서버에 세션을 별도 저장하지 않음
+- Upload File
+    - X
+    - Cloud Storage에 저장 중
+- Cache
+    - X
+    - 캐시 없이 매 요청마다 Cloud SQL 조회
+- Local File
+    - X
+    - 로그는 Cloud Logging 에 저장됨
+- Application State
+    - O
+    - 챗봇이 여러 차례에 걸쳐서 문맥을 기억해야 하는데 매 요청이 다른 인스턴스로 갈 수 있어 문맥이 끊긴다
+    - 변경 : DB에 대화 컨텍스트를 저장해 어떤 인스턴스가 받아도 동일한 문맥을 이어가게 한다
+
+### 2.5 비동기 처리 구조
+
+1번에서 이미 AI 기능 5개(기억 탐색 챗봇, 사진 기반 음악 추천, 취향 투표 주제 선정, 플레이리스트 추천, 개인화 월별 리포트 생성) 중 챗봇을 제외한 4개를 큐 기반 비동기 처리로 전환하기로 했다. 이번에는 그 큐를 무엇으로 둘지 결정한다. 대용량 처리 서비스는 고려하지 않았다. 
+
+**Cloud Tasks**
+
+- 장점: 큐 단위로 대상 서비스에 대한 동시 전달량(rate)을 직접 제한할 수 있어, AI Server의 처리 용량을 넘는 요청이 한꺼번에 몰리는 것을 막을 수 있다. 작업 단위 재시도 횟수·중복 제거 관리도 쉽다.
+- 단점: 대상이 하나로 고정된 명시적 호출 방식이라, 여러 구독자에게 동시에 전달해야 하는 경우에는 맞지 않는다.
+- 비용 : 처음 100만 무료, 50억 이하(32kb) $0.40
+
+**Pub/Sub**
+
+- 장점: 여러 구독자에게 동시에 전달(fan-out)할 수 있고, 순서 보장 등 다양한 기능을 제공한다.
+- 단점: 큐 자체에 상한 전달 속도를 걸 수 없어 Pull 구독자가 직접 자기 속도를 조절해야 한다. 즉 AI Server의 처리 용량을 넘는 상황을 큐 레벨에서 막아주지 않는다.
+- 비용 : 처음 10GiB의 메시지 전달 처리량은 무료, 1TiB당$40
+
+**최종 선택 : Cloud Tasks**
+
+- 우리는 Backend→ AI Server 라는 단순한 1:1 구조이고, 여러 구독자에게 동시에 뿌려야 하는 요구사항이 없다.
+- 오히려 AI Server가 e2-medium 2대 기준으로 감당할 수 있는 처리량을 넘는 요청이 몰리는 상황을 큐 단계에서 미리 막아야 하는데, 이는 Cloud Tasks의 동시 전달 수 제어 기능으로 해결된다.
+
+흐름은 다음과 같다. Backend가 사용자 요청을 받으면 즉시 응답을 반환하고 동시에 Cloud Tasks에 작업을 적재한다. Cloud Tasks는 AI Server의 내부 API 를 순차적으로 호출한다. AI Server 는 이 호출을 받아 실제 연산을 수행하고 결과를 DB에 저장하며, 사용자는 별도 조회 API로 완료 여부를 확인한다. 큐 자체는 관리형 서비스이므로 Backend, AI Server VM과 무관하게 동작하며, 두 서비스 중 하나가 재시작되는 동안에도 작업이 유실되지 않는다.
+
+참고자료 : https://docs.cloud.google.com/tasks/docs/comp-pub-sub?hl=ko
+
+참고자료 : https://cloud.google.com/tasks/pricing?hl=ko
+
+참고자료 : [https://cloud.google.com/pubsub/pricing?hl=ko](https://cloud.google.com/pubsub/pricing?hl=ko)
+
+---
+
+## 3. 확장 방식 비교 및 클라우드 아키텍처 설정
+
+- 현재 서비스는 GCP의 VM에서 Docker compose 기반으로 운영하고 있다. 따라서 기존 운영 경험을 활용할 수 있는 다음 두 가지 방식을 비교한다.
+    - VM 직접 관리 방식
+    - Managed Instance Group(MIG) 방식
+
+- VM 직접 관리 방식
+    - 초기 구축 복잡도
+        - 기존 Docker Compose 운영 방식을 그대로 사용할 수 있어 초기 구축이 간단하다.
+    - 운영 복잡도
+        - VM이 늘어나면 애플리케이션 설정, Docker 이미지, 환경변수 및 배포 상태를 운영자가 직접 일치시켜야 한다.
+    - Scaling 방법
+        - 트래픽 증가 시 운영자가 부하를 확인하고 VM을 생성한 뒤 Load Balancer에 연결해야 하므로 대응이 늦을 수 있다.
+    - 장애 발생 시 복구
+        - Load Balancer가 장애 VM을 요청 대상에서 제외하더라도 대체 VM을 자동으로 생성하지는 않는다.
+    - GCP 서비스 의존성
+        - VM 수가 증가할수록 반복 작업과 휴먼 에러 가능성이 증가한다.
+    - 비용
+        - 적은 수의 VM으로 시작할 수 있지만, 피크 트래픽에 대비한 예비 용량을 직접 유지해야 한다.
+    - 현재 팀의 운영 역량
+        - 현재 운영 방식과 가까우나, 확장을 하면 할 수록 반복적인 작업이 증가한다.
+        - 이것은 휴먼 에러가 생길 우려가 있다.
+    
+- Managed Instance Group(MIG) 방식
+    - 초기 구축 복잡도
+        - 인스턴스 템플릿, Health Check 및 복구 정책을 구성해야 하므로 초기 구축 복잡도가 증가한다.
+    - 운영 복잡도
+        - 모든 VM을 동일한 인스턴스 템플릿에서 생성하므로 VM별 설정 차이를 줄일 수 있다.
+    - Scaling 방법
+        - Autoscaling을 활성화하면 CPU 사용률,  Cloud Monitoring 지표에 따라 VM 수를 자동으로 조절할 수 있다. 서비스별 확장 필요성에 따라 고정된 크기의 MIG로 운영할 수도 있다.
+    - 장애 발생 시 복구
+        - VM 또는 애플리케이션에 장애가 발생하면 Autohealing을 통해 비정상 VM을 템플릿 기반으로 재생성할 수 있다.
+        - 하지만 Autohealing은 모든 장애를 자동으로 해결하는 기능은 아니다. VM 상태가 비정상이거나 애플리케이션 Health Check가 운영자가 정한 횟수에 따라 실패한 경우에만 동작한다.
+        - 일부 API 오류가 생겨도  Health Check에 드러나지 않는 장애는 감지하지 못할 수 있으며,
+        - (예를 들면 채팅 메시지 저장 실패, 외부 API 장애 등과 같은 기능들이 있다)
+        - VM 재생성으로 해결되지 않는 문제는 Autohealing 이후에도 반복될 수 있다.
+        - 따라서 Autohealing은 개별 VM 및 애플리케이션 프로세스 장애의 복구 시간을 줄이는 수단으로 사용한다. 트래픽 과부하는 Autoscaling으로 대응하고, 특정 API 오류와 외부 API 장애는 API별 오류율 모니터링, 알림 및 배포 Rollback을 통해 별도로 대응한다.
+        
+    - GCP 서비스 의존성
+        - MIG, 인스턴스 템플릿, Auto Scaling 정책에 대한 의존성이 늘어날 수 있다.
+    - 비용
+        - 최소 VM 유지 비용이 발생하며, 트래픽 증가 시 추가 VM 비용이 발생한다. 하지만 이것은 트래픽에 대비하여 자동으로 늘어나기 때문에 유휴 비용이 직접 VM 생성보다 낮다.
+    - 현재 팀의 운영 역량
+        - 기존 VM, Docker 경험을 활용하면서 MIG 설정과 장애 대응 절차를 추가로 학습해야한다.
+        - 하지만 v1에서 MIG만 만들면 되기 때문에 난이도가 높지 않고, 참고 자료도 많기 때문에 그렇게 어렵지 않다고 판단했다.
+
+참고 자료 : https://docs.cloud.google.com/compute/docs/instance-groups
+
+### 3-1. **선택한 방식과 근거**
+
+- 우리 서비스는 서비스별 VM 분리와 MIG 운영을 선택했다.
+    - 현재 가장 중요한 문제는 Active VM 한 대에 트래픽과 장애 위험이 집중된다는 점이다. Backend를 최소 2대로 구성하여 평상시에도 요청을 분산하고, 한 대가 중단되면 정상 VM이 요청을 처리하도록 한다.
+    - Backend는 Regional MIG를 사용해 최소 2대의 VM을 서로 다른 존에 배치한다. 평상시에는 요청을 두 VM에 분산하고, 한 대가 중단되면 Load Balancer가 장애 VM을 제외한다. 부하 테스트에서 VM 한 대가 목표 피크 30 RPS를 처리할 수 있음을 부하테스트를 근거로 확인했으므로, 장애 발생 시에도 남은 VM이 목표 트래픽을 처리할 수 있다.
+    - 또한 사용자가 증가하는 상황에서 운영자가 부하를 확인한 뒤 VM을 직접 추가하면 트래픽 대응이 늦어질 수 있다. MIG를 이용하면 사전에 정한 지표에 따라 Backend VM을 추가하고, 동일한 설정으로 실행할 수 있다.
+    - 다만 서비스마다 확장 필요성이 다르므로 모든 그룹에 Auto Scaling을 적용하지는 않는다.
+
+참고 자료 : https://infra-survival.tistory.com/42
+
+참고 자료 : https://whatap.io/ko/cases/oasis
+
+---
+
+## 4. Auto Scaling 전략 설계
+
+- v2에서는 Backend와 AI Server를 각각 MIG 2대로 운영하고, Auto Scaling 도입은 보류한다.
+- 기존 v1 구성에서도 v2 목표 피크 트래픽을 처리했으며, v2에서는 서비스 분리와 이중화를 추가하였다. 따라서 현재 확인된 트래픽만으로는 Auto Scaling 필요하다고 판단할 근거가 충분하지 않다.
+- 또한 GCP에서는 Auto Scaling과 별개로 Autohealing을 설정하여 비정상 VM을 재생성하고, 로드밸런서는 헬스체크를 통해 정상 VM으로 요청을 전달하도록 구성할 수도 있다.
+
+- Trade-off
+    - 서비스별 MIG 2대로 운영하면 실행 용량과 기본 VM 비용을 예측하기 쉽고, 정책 관리를 할 필요가 없지만 예상보다 큰 트래픽이 발생하면 수동 증설이 필요하고, 대응 전까지 API 응답 지연이나 AI 작업 대기 시간이 증가할 수 있음을 감수해야한다.
+    - Auto Scaling을 적용하면 설정된 최대 개수 안에서 부하에 따라 자동 증설할 수 있어 수동 대응을 줄일 수 있다. 다만 확장 정책을 관리해야 하며, 증설에 따른 VM 비용을 고려해야 한다.
+    - 우리 서비스는 현재 고정 VM 2대 운영의 단순함과 비용 예측을 선택하고, 예상 범위를 초과하는 트래픽에 대한 수동 대응을 감수한다.
+
+---
+
+## 5. 장애 상황과 가용성 설계
+
+실제로 장애가 발생했을 때 우리 시스템이 이를 어떻게 할 지에 대해 설계했다.
+
+### 5.1 장애 판단 기준
+
+- ALB Health Check 장애 판단 기준으로 사용한다. 이 체크는 요청을 처리할 준비가 되었는 지를 보기 때문에 VM 자체가 죽는 경우뿐 아니라 컨테이너는 떠 있어도 DB 커넥션이 끊겨 실제로는 요청을 처리하지 못하는 경우까지 잡아낸다.
+- 위에서 다룬 것과 동일하게, 비정상으로 판정된 인스턴스는 트래픽 분배 대상에서 즉시 제외된다.
+
+### 5.2 Zone 장애 대비
+
+현재 인스턴스가 2대 이상인 파트는 AI Server와 DB 뿐이다. Zone 자체에 문제가 생겼을 때 2대가 동시에 죽는 상황도 이론적으로 가능하다. 
+
+하지만 AI Server와 DB에 요청을 보내야 하는 백엔드의 VM은 1대이다. 그렇기 때문에 AI Server와 DB를 멀티 AZ로 이중화한다고 해도 백엔드는 멀티 AZ로 이중화되지 않았기 때문에 Zone 장애가 발생하면 사용자 입장에서의 서비스는 중단된다. 
+
+따라서 추후 트래픽이 늘어나 백엔드의 VM을 2대 이상으로 증설하게 됐을 때, 멀티 AZ 로의 전환을 검토한다. 
+
+참고자료 : https://docs.cloud.google.com/compute/docs/instance-groups/regional-migs?hl=ko
+참고자료 : https://cloud.google.com/vpc/network-pricing
+
+참고자료 : https://egresscost.com/gcp/
+
+---
+
+## 6. CI/CD 변경사항 설계
+
+### CI
+
+- v2 조건은 Test Coverage가 60%를 만족하는 조건이라고 가정한다.
+- 구글에서는 커버리지 수치가 60%면 용인되는 수준, 75%이면 칭찬할만한 수준, 90%면 모범적인 수준이라고 얘기한다.
+- 하지만 테스트 코드를 처음 도입하는 시기에 커버리지가 90% 이상이라는 것은 매우 어렵고, 우리 팀은 테스트를 처음 도입하는 단계이므로, 핵심 기능의 정상,예외 동작을 검증하는 테스트를 우선 확보하기 위해 60%를 초기 기준으로 선택했다.
+- v1 CI 구조와 동일하게 진행하되, Develop 브랜치, main 브랜치의 컴파일 및 타입 검증이 진행된 후 Test Code 실행과 커버리지 검사 단계를 추가한다. 테스트 실행 중 커버리지를 측정하고, 테스트 실패 또는 커버리지 60% 미달시 검사를 실패 처리하여 병합을 차단하게 한다.
+    - 컴파일 및 타입 검증이 진행된 후 Test Code 실행과 커버리지 검사단계를 추가하는 이유는
+        - 문법, 타입등과 같은 오류를 먼저 확인하고, 해당 검증을 통과한 코드에 대해 기능 테스트를 수행하기 위해서이다.
+
+https://drive.google.com/file/d/1K7gNKhFikuc_fFqoTVG29XcEsUbCfvaj/view?usp=sharing // CI Pipeline
+
+참고 자료 : https://velog.io/@dahunyoo/Regression-Test
+
+참고 자료 : https://yozm.wishket.com/magazine/detail/1964/
+
+참고 자료 : https://velog.io/@newdana01/Test-%ED%85%8C%EC%8A%A4%ED%8A%B8-%EC%BB%A4%EB%B2%84%EB%A6%AC%EC%A7%80-Test-Coverage
+
+#### 커버리지 도구를 추가한 이유
+
+- v1에서는 자동화 테스트가 없어 기능 변경 이후 개발자가 테스트를 수동으로 검증해야 했다.
+- 수동으로 검증하면서 불편한 점이 있었다.
+    - 배포가 서비스 별 하루 1~3회가 배포되다 보니 동일한 테스트 절차를 반복해야 하므로 검증 시간에 오랜 시간을 할애하게 됐다.
+    - 개발자마다 테스트 범위가 정해져있지 않다보니 테스트 결과의 통과 기준이 모호했다.
+    - 반복적인 검증 과정에서 일부 테스트를 빠뜨리거나 결과를 잘못 판단하는 휴먼 에러가 발생할 수 있었다.
+- v2에서는 전체 테스트 코드가 도입되었지만, 테스트가 통과한다는 사실만으로 테스트가 검증되었다고 판단하기에는 아쉬웠다.
+    - 예를 들어 정상 동작에 대한 테스트만 존재하면 테스트는 성공하지만, 인증 실패, 잘못된 요청같은 예외 처리 코드는 한 번도 실행되지 않을 수 있다.
+- 하지만 커버리지 도구를 이용하면 테스트 과정에서 실행된 Line, Branch 및 Function의 비율을 측정하여 테스트가 누락된 영역을 확인할 수 있다.
+
+#### Test Coverage 도구 선택
+
+- Backend, Chat
+- Java에서 자주 사용되는 도구 3가지를 비교한다.
+    - Jacoco
+        - 4일전 커밋이 올라왔을 정도로 업데이트가 활발하고, 커뮤니티 또한 활성화되어있다. 검색 결과가 많고, 자료들이 올라온지도 최근 몇 년 되지 않았다
+    - Cobertura
+        - 마지막 업데이트가 2년전이다. 그 전 업데이트도 지금 기준으로 약 4년전이다. cobertura 사용법을 구글에 검색했을때도 한국어 검색 결과도 거의 나오지 않았다. (개발자로써 영어 문서를 더 찾아봐야 하는 것이 맞지만, 커뮤니티 활성화 부분으로 비교하기 위해 한국어 검색 결과를 기준으로 했다.) 그래서 cobertura의 도입은 배제하기로 했다.
+    - Clover
+        - clover는 cobertura와는 달리 업데이트가 꾸준히 된 것으로 보이고, 한국어 검색 결과 역시 상위 2~3개 말곤 나오지 않았다. 나오는 결과 마저도 약 2011년도쯤에 올라온 자료다. 그래서 이것도 배제했다.
+- 그렇기에 Jacoco를 선택했다.
+    - 우리 팀은 커버리지 도구를 처음 도입하므로, CI 연동 방법을 익히고 설정 과정에서 발생하는 문제를 해결할 수 있는 자료의 접근성을 중요하게 고려했다. 또한 사용 사례와 관련 자료가 많으면 커버리지 측정 대상 설정, 기준 미달 시 CI 실패 처리 등의 구현 방법을 참고할 수 있다. 또한 적용 중 오류가 발생했을 때 유사한 사례를 찾아 초기 구축과 문제 해결에 드는 시간을 줄일 수 있다.
+
+참고 자료 : https://velog.io/@jeongbeom4693/%ED%94%84%EB%A1%9C%EC%A0%9D%ED%8A%B8-CICD-%ED%85%8C%EC%8A%A4%ED%8A%B8-%EC%88%98%ED%96%89%EA%B3%BC-%ED%85%8C%EC%8A%A4%ED%8A%B8-%EC%BB%A4%EB%B2%84%EB%A6%AC%EC%A7%80-%EA%B2%80%EC%A6%9DCI
+
+참고 자료 : https://velog.io/@gjwjdghk123/CI-CD2#3-jacoco-%EC%84%A4%EC%A0%95%ED%95%98%EA%B8%B0
+
+참고 자료 : https://velog.io/@hw23/apply-test-coverage
+
+- AI server
+- Python에서 자주 사용되는 도구 2가지를 비교한다 (pytest를 테스트할때 쓴다는 가정하에)
+    - pytest-cov
+        - coverage.py를 pytest에 연결하는 플러그인이다.
+        - pytest 실행 명령에 옵션을 추가하여 측정, 보고서 생성을 함께 수행할 수 있다.
+    - coverage
+        - coverage run -m pytest로 테스트 실행 중 커버리지를 측정하여 보고서를 생성하고, coverage report --fail-under=60으로 기준 충족 여부를 검사한다.
+    
+- 그래서 우리는 coverage를 선택했다.
+    - 우리 서비스에 필요한 커버리지 측정, 보고서 생성, 60% 기준 검사를 coverage.py로 구현할 수 있으므로 pytest-cov를 추가하지 않고 직접 사용할 수 있기 때문이다.
+
+참고 자료 : https://wikidocs.net/236894
+
+참고 자료 : https://velog.io/@swhan9404/python-%ED%85%8C%EC%8A%A4%ED%8A%B8-%EC%BB%A4%EB%B2%84%EB%A6%AC%EC%A7%80#%EA%B0%80%EC%9E%A5-%EB%A7%8E%EC%9D%B4-%EC%82%AC%EC%9A%A9%EB%90%98%EB%8A%94-%EC%BD%94%EB%93%9C-%EC%BB%A4%EB%B2%84%EB%A6%AC%EC%A7%80
+
+참고 자료 : https://storycompiler.tistory.com/415
+
+참고 자료 : https://velog.io/@___pepper/pytest-pytest-coverage
+
+참고 자료 : https://stackoverflow.com/questions/71380024/coverage-py-vs-pytest-cov
+
+---
+
+### CD
+
+- 현재 구조는 GitHub Actions에서 main branch에서 CI를 통과하게 되면 단일 VM Blue-green 방식으로 배포한다.
+- v2는 서비스별 VM 2대를 운영하므로, 기존 Blue-Green 방식도 유지할 수 있다.
+- 하지만 Blue-Green을 유지하기는 어려운 이유를 다음과 같이 설명한다.
+    - 비용 및 복잡성 증가
+        - 현재 구성은 VM만 7대에서 Blue-Green을 적용하게 되면
+        - 배포하는 시점마다 2배의 VM 구성을 해야한다. Blue-Green 방식은 Blue 도 기존 버전을 유지 해야하고 Green도 안정화가 될때까지 계속 유지를 해줘야하는데 배포가 되고 안정화가 됐을때 Blue VM을 정리하지 않으면 리소스 비용이 2배로 늘어나게된다. 이 말은 곧 복잡성이 증가한다는 말이 된다.
+    - Blue-Green을 사용할때 가장 큰 장점은 빠른 롤백이 가장 큰 장점으로 여겨지는데 현재 상태에서는 해결되지 않는다. 우리 서비스는 결제 서비스 처럼 장애 영향이나 API 변경 위험이 큰 서비스가 아니다.
+    - 그렇기에 이만한 비용과 복잡성을 감수하고 Blue-Green 배포를 가져가야할 이유가 없다.
+- 그렇기에 v2에서는 MIG를 이용하면 Rolling Update 방식을 선택한다.
+    - MIG Rolling Update는 MIG를 구성하여 변경된 서비스의 VM을 하나씩 신버전으로 교체한다. 따라서 해당 서비스의 신버전용 VM 전체를 별도로 준비할 필요가 없다.
+    - 또한 현재 서비스는 배포 장애 발생 시 반드시 수 초 이내에 복구해야 하는 가용성 요구사항을 두고 있지 않기 때문에 즉시 롤백을 위해 전체 Blue 환경을 유지하는 비용과 운영 복잡성보다 서비스별 Rolling Update의 단순성과 비용 효율성이 더 크다고 판단했다.
+
+- Chat VM CD
+    - Chatting Service는 00시에 사용자가 당일 최초로 접속한 채팅방에서 하루 동안 대화하는 구조이다.
+    - 채팅방이 매일 갱신된다는 조건하에 서비스 중단 영향이 없다고는 하지 못하나, 갱신 전 짧은 배포 점검시간을 사전에 안내하고 배포한다면 크게 문제가 되지 않을 것이라고 판단했다.
+    - 또한 Chatting Service는 독립된 서비스기 때문에 다른 VM에 장애 전파 영향이 없고, 초기 배포 이후 추가 기능 개발 계획이 없어 배포 빈도가 낮을 것으로 예상했다. 따라서 무중단 배포로 얻는 서비스 연속성의 이점이 있지만 이를 위한 추가 자원과 트래픽 전환 절차를 관리하는 부담이 더 크다고 판단했다.
+    - 이에 따라 사전에 안내한 점검 시간에 Recreate 방식으로 배포를 선택했다.
+        - GCP Graceful Shutdown으로 처리 중인 메시지 저장과 연결 정리를 마친 뒤 신버전을 실행하고,  헬스 체크를 통과하면 채팅 서비스를 시작하고, 배포 실패 시 이전 버전으로 복구한다.
+
+참고 자료 : https://docs.cloud.google.com/compute/docs/instances/graceful-shutdown-overview
+
+참고 자료 : https://velog.io/@makeitcloud/GCP-Managed-Instance-Group-%EA%B4%80%EB%A6%AC%ED%98%95-%EC%9D%B8%EC%8A%A4%ED%84%B4%EC%8A%A4-%EA%B7%B8%EB%A3%B9-%EC%9D%B4%ED%95%B4%ED%95%98%EA%B8%B0
+
+참고 자료 : https://jasmini.tistory.com/23
+
+참고 자료 : https://velog.io/@arkchive/%EB%8C%80%EA%B7%9C%EB%AA%A8-%EC%8B%9C%EC%8A%A4%ED%85%9C-%EC%84%A4%EA%B3%84-%EA%B8%B0%EC%B4%88-12%EC%9E%A5-%EC%B1%84%ED%8C%85-%EC%8B%9C%EC%8A%A4%ED%85%9C-%EC%84%A4%EA%B3%84
+
+https://drive.google.com/file/d/1_kSiSQ8UK-LSb9ycxyUjHpmQuaBH3gxe/view?usp=sharing v2 CD
+
+---
+
+## 7. 확장 이후 발생하는 새로운 한계 분석
+
+지금까지의 설계로 v2 시점의 인프라를 구성했다. 하지만 이 구조가 모든 문제를 해결한 것은 아니다. 오히려 서버 수를 늘리고 관리형 서비스를 새로 도입하면서, v1에는 없던 새로운 종류의 부담이 여러 곳에서 생겼다. 
+
+또한 기존의 인프라에서 변하지 않은 부분도 있기에, v1에서의 한계가 v2에서도 적용되는 부분이 있다. 
+
+### 7.1 늘어난 VM 수만큼 늘어난 운영 부담
+
+v1은 VM 2대였지만, v2는 Frontend 1대 + Backend 1대 + AI Server 2대 + Chat Server 1대, 총 5대의 VM과 API DB(HA 구성) + Chat DB + AI DB까지 관리 대상이 됐다. 인프라 인원은 여전히 2명 그대로다. VM이 늘어난 만큼 OS 보안 패치, 방화벽 규칙, IAM 권한을 확인해야 할 것들도 함께 늘어난다. v1에서는 VM 2대만 신경 쓰면 됐지만, v2에서는 서비스별로 설정을 각각 관리해야 한다.
+
+또한 방화벽 규칙과 헬스체크 대상도 함께 늘었다. 배포 대상도 늘었다. 이 한계들은 지금 당장 서비스가 멈추지는 않지만, 인프라 인원 2명이 이 정도 규모의 VM과 관리형 서비스를 계속 사람이 판단해서 운영하는 방식이 언제까지 지속 가능한지, 그리고 이 시점에 Kubernetes, Cloud Run 과 같은 운영 플랫폼을 도입해서 얻는 이득이 지금 감수하는 복잡도보다 큰지를 판단하는 근거로 5단계 설계에서 이어서 다룰 예정이다
+
+### 7.2 서비스별로 다른 속도로 커지는 확장 요구
+
+5번에서 이미 Auto Scaling을 보류하고 Backend, AI Server를 고정으로 운영하기로 했다. 이 선택의 대가는, 트래픽이 예상보다 빨리 늘어나는 서비스(예를 들어, 채팅이 갑자기 인기를 끄는 경우)가 생겨도 인프라팀이 지표를 보고 판단해서 VM을 수동으로 늘려야 한다는 것이다. 서비스마다 성장 속도가 다르게 나타나면 서비스마다 몇 대를 늘리고 줄일지 직접 정하고 유지하는 방식은 점점 어려워진다.
+
+### 7.3 SPOF 문제
+
+AI Server를 제외하고는 VM이 여전히 1대이다. 지금은 부하테스트를 근거로 현재의 트래픽으로는 감수할 수 있는 위험이라고 판단했지만, 메모리 고갈, 디스크 풀, 사람의 실수로 인한 잘못된 설정 변경, 기존 성장 속도와 다른 트래픽 폭주 등의 장애로 인해 SPOF 문제가 발생할 수 있다. 이러한 한계점들은 서비스가 더욱 성장한 5단계 설계(v3)에서 해결 방안들을 검토 후 도입할 예정이다. 
+
+### 7.4 e2-medium 1대의 한계 자체는 사라지지 않았다
+
+이번 설계에서 VM 한 대가 처리할 수 있는 물리적인 한계를 바꾼 것은 아니다. 1번에서 이미 우리 서비스가 v1에서 v2로 400% 성장했다는 것을 전제로 뒀는데, 같은 성장률로 v3까지 이어진다면 지금의 VM 구성으로는 다시 부족해지고, 그때마다 VM을 몇 대 더 늘릴지를 다시 계산해서 수동으로 반영해야 하는 상황이 반복된다.
 
 
-<p><strong>최종 선택: 멀티 AZ</strong></p>
-<p>Backend, AI Server, Frontend 모두 멀티 AZ로 구성한다. Zone 간 지연(약 0.1~0.2ms)과 비용이 우리 서비스의 응답 속도 목표나 예산에 영향을 줄 정도가 아닌 반면, Zone 장애로 2대가 동시에 사라지는 상황은 사용자가 서비스를 이용하는 데 큰 장애를 겪어 브랜드 신뢰도를 저하시킬 수 있기 때문에, 적은 비용으로 큰 위험을 없앨 수 있는 선택이라고 판단했다.</p>
-<p>참고자료 : <a href="https://docs.cloud.google.com/compute/docs/instance-groups/regional-migs?hl=ko">https://docs.cloud.google.com/compute/docs/instance-groups/regional-migs?hl=ko</a><br>
-참고자료 : <a href="https://cloud.google.com/vpc/network-pricing">https://cloud.google.com/vpc/network-pricing</a></p>
-<p>참고자료 : <a href="https://egresscost.com/gcp/">https://egresscost.com/gcp/</a></p>
-<h2>7. CI/CD 변경사항 설계</h2>
-<h3>CI</h3>
-<ul>
-<li>v2 조건은 Test Coverage가 60%를 만족하는 조건이라고 가정한다.</li>
-<li>구글에서는 커버리지 수치가 60%면 용인되는 수준, 75%이면 칭찬할만한 수준, 90%면 모범적인 수준이라고 얘기한다.</li>
-<li>하지만 테스트 코드를 처음 도입하는 시기에 커버리지가 90% 이상이라는 것은 매우 어렵고, 우리 팀은 테스트를 처음 도입하는 단계이므로, 핵심 기능의 정상,예외 동작을 검증하는 테스트를 우선 확보하기 위해 60%를 초기 기준으로 선택했다.</li>
-<li>v1 CI 구조와 동일하게 진행하되, Develop 브랜치, main 브랜치의 컴파일 및 타입 검증이 진행된 후 Test Code 실행과 커버리지 검사 단계를 추가한다. 테스트 실행 중 커버리지를 측정하고, 테스트 실패 또는 커버리지 60% 미달시 검사를 실패 처리하여 병합을 차단하게 한다.
-<ul>
-<li>컴파일 및 타입 검증이 진행된 후 Test Code 실행과 커버리지 검사단계를 추가하는 이유는
-<ul>
-<li>문법, 타입등과 같은 오류를 먼저 확인하고, 해당 검증을 통과한 코드에 대해 기능 테스트를 수행하기 위해서이다.</li>
-</ul>
-</li>
-</ul>
-</li>
-</ul>
-<p><a href="https://drive.google.com/file/d/1K7gNKhFikuc_fFqoTVG29XcEsUbCfvaj/view?usp=sharing">https://drive.google.com/file/d/1K7gNKhFikuc_fFqoTVG29XcEsUbCfvaj/view?usp=sharing</a> // CI Pipeline</p>
-<p>참고 자료 : <a href="https://velog.io/@dahunyoo/Regression-Test">https://velog.io/@dahunyoo/Regression-Test</a></p>
-<p>참고 자료 : <a href="https://yozm.wishket.com/magazine/detail/1964/">https://yozm.wishket.com/magazine/detail/1964/</a></p>
-<p>참고 자료 : <a href="https://velog.io/@newdana01/Test-%ED%85%8C%EC%8A%A4%ED%8A%B8-%EC%BB%A4%EB%B2%84%EB%A6%AC%EC%A7%80-Test-Coverage">https://velog.io/@newdana01/Test-테스트-커버리지-Test-Coverage</a></p>
-<h4>Test Coverage 도구 선택</h4>
-<ul>
-<li>Backend, Chat</li>
-<li>Java에서 자주 사용되는 도구 3가지를 비교한다.
-<ul>
-<li>Jacoco
-<ul>
-<li>4일전 커밋이 올라왔을 정도로 업데이트가 활발하고, 커뮤니티 또한 활성화되어있다. 검색 결과가 많고, 자료들이 올라온지도 최근 몇 년 되지 않았다</li>
-</ul>
-</li>
-<li>Cobertura
-<ul>
-<li>마지막 업데이트가 2년전이다. 그 전 업데이트도 지금 기준으로 약 4년전이다. cobertura 사용법을 구글에 검색했을때도 한국어 검색 결과도 거의 나오지 않았다. (개발자로써 영어 문서를 더 찾아봐야 하는 것이 맞지만, 커뮤니티 활성화 부분으로 비교하기 위해 한국어 검색 결과를 기준으로 했다.) 그래서 cobertura의 도입은 배제하기로 했다.</li>
-</ul>
-</li>
-<li>Clover
-<ul>
-<li>clover는 cobertura와는 달리 업데이트가 꾸준히 된 것으로 보이고, 한국어 검색 결과 역시 상위 2~3개 말곤 나오지 않았다. 나오는 결과 마저도 약 2011년도쯤에 올라온 자료다. 그래서 이것도 배제했다.</li>
-</ul>
-</li>
-</ul>
-</li>
-<li>그렇기에 Jacoco를 선택했다.
-<ul>
-<li>우리 팀은 커버리지 도구를 처음 도입하므로, CI 연동 방법을 익히고 설정 과정에서 발생하는 문제를 해결할 수 있는 자료의 접근성을 중요하게 고려했다. 또한 사용 사례와 관련 자료가 많으면 커버리지 측정 대상 설정, 기준 미달 시 CI 실패 처리 등의 구현 방법을 참고할 수 있다. 또한 적용 중 오류가 발생했을 때 유사한 사례를 찾아 초기 구축과 문제 해결에 드는 시간을 줄일 수 있다.</li>
-</ul>
-</li>
-</ul>
-<p>참고 자료 : <a href="https://velog.io/@jeongbeom4693/%ED%94%84%EB%A1%9C%EC%A0%9D%ED%8A%B8-CICD-%ED%85%8C%EC%8A%A4%ED%8A%B8-%EC%88%98%ED%96%89%EA%B3%BC-%ED%85%8C%EC%8A%A4%ED%8A%B8-%EC%BB%A4%EB%B2%84%EB%A6%AC%EC%A7%80-%EA%B2%80%EC%A6%9DCI">https://velog.io/@jeongbeom4693/프로젝트-CICD-테스트-수행과-테스트-커버리지-검증CI</a></p>
-<p>참고 자료 : <a href="https://velog.io/@gjwjdghk123/CI-CD2#3-jacoco-%EC%84%A4%EC%A0%95%ED%95%98%EA%B8%B0">https://velog.io/@gjwjdghk123/CI-CD2#3-jacoco-설정하기</a></p>
-<p>참고 자료 : <a href="https://velog.io/@hw23/apply-test-coverage">https://velog.io/@hw23/apply-test-coverage</a></p>
-<ul>
-<li>
-<p>AI server</p>
-</li>
-<li>
-<p>Python에서 자주 사용되는 도구 2가지를 비교한다 (pytest를 테스트할때 쓴다는 가정하에)</p>
-<ul>
-<li>pytest-cov
-<ul>
-<li>coverage.py를 pytest에 연결하는 플러그인이다.</li>
-<li>pytest 실행 명령에 옵션을 추가하여 측정, 보고서 생성을 함께 수행할 수 있다.</li>
-</ul>
-</li>
-<li>coverage
-<ul>
-<li>coverage run -m pytest로 테스트 실행 중 커버리지를 측정하여 보고서를 생성하고, coverage report --fail-under=60으로 기준 충족 여부를 검사한다.</li>
-</ul>
-</li>
-</ul>
-</li>
-<li>
-<p>그래서 우리는 coverage를 선택했다.</p>
-<ul>
-<li>우리 서비스에 필요한 커버리지 측정, 보고서 생성, 60% 기준 검사를 coverage.py로 구현할 수 있으므로 pytest-cov를 추가하지 않고 직접 사용할 수 있기 때문이다.</li>
-</ul>
-</li>
-</ul>
-<p>참고 자료 : <a href="https://wikidocs.net/236894">https://wikidocs.net/236894</a></p>
-<p>참고 자료 : <a href="https://velog.io/@swhan9404/python-%ED%85%8C%EC%8A%A4%ED%8A%B8-%EC%BB%A4%EB%B2%84%EB%A6%AC%EC%A7%80#%EA%B0%80%EC%9E%A5-%EB%A7%8E%EC%9D%B4-%EC%82%AC%EC%9A%A9%EB%90%98%EB%8A%94-%EC%BD%94%EB%93%9C-%EC%BB%A4%EB%B2%84%EB%A6%AC%EC%A7%80">https://velog.io/@swhan9404/python-테스트-커버리지#가장-많이-사용되는-코드-커버리지</a></p>
-<p>참고 자료 : <a href="https://storycompiler.tistory.com/415">https://storycompiler.tistory.com/415</a></p>
-<p>참고 자료 : <a href="https://velog.io/@___pepper/pytest-pytest-coverage">https://velog.io/@___pepper/pytest-pytest-coverage</a></p>
-<p>참고 자료 : <a href="https://stackoverflow.com/questions/71380024/coverage-py-vs-pytest-cov">https://stackoverflow.com/questions/71380024/coverage-py-vs-pytest-cov</a></p>
-<hr>
-<h3>CD</h3>
-<ul>
-<li>
-<p>현재 구조는 GitHub Actions에서 main branch에서 CI를 통과하게 되면 단일 VM Blue-green 방식으로 배포한다.</p>
-</li>
-<li>
-<p>v2는 서비스별 VM 2대를 운영하므로, 기존 Blue-Green 방식도 유지할 수 있다.</p>
-</li>
-<li>
-<p>하지만 Blue-Green을 유지하기는 어려운 이유를 다음과 같이 설명한다.</p>
-<ul>
-<li>비용 및 복잡성 증가
-<ul>
-<li>현재 구성은 VM만 7대에서 Blue-Green을 적용하게 되면</li>
-<li>배포하는 시점마다 2배의 VM 구성을 해야한다. Blue-Green 방식은 Blue 도 기존 버전을 유지 해야하고 Green도 안정화가 될때까지 계속 유지를 해줘야하는데 배포가 되고 안정화가 됐을때 Blue VM을 정리하지 않으면 리소스 비용이 2배로 늘어나게된다. 이 말은 곧 복잡성이 증가한다는 말이 된다.</li>
-</ul>
-</li>
-<li>Blue-Green을 사용할때 가장 큰 장점은 빠른 롤백이 가장 큰 장점으로 여겨지는데 현재 상태에서는 해결되지 않는다. 우리 서비스는 결제 서비스 처럼 장애 영향이나 API 변경 위험이 큰 서비스가 아니다.</li>
-<li>그렇기에 이만한 비용과 복잡성을 감수하고 Blue-Green 배포를 가져가야할 이유가 없다.</li>
-</ul>
-</li>
-<li>
-<p>그렇기에 v2에서는 MIG를 이용하면 Rolling Update 방식을 선택한다.</p>
-<ul>
-<li>MIG Rolling Update는 MIG를 구성하여 변경된 서비스의 VM을 하나씩 신버전으로 교체한다. 따라서 해당 서비스의 신버전용 VM 전체를 별도로 준비할 필요가 없다.</li>
-<li>또한 현재 서비스는 배포 장애 발생 시 반드시 수 초 이내에 복구해야 하는 가용성 요구사항을 두고 있지 않기 때문에 즉시 롤백을 위해 전체 Blue 환경을 유지하는 비용과 운영 복잡성보다 서비스별 Rolling Update의 단순성과 비용 효율성이 더 크다고 판단했다.</li>
-</ul>
-</li>
-<li>
-<p>Chat VM CD</p>
-<ul>
-<li>Chatting Service는 00시에 사용자가 당일 최초로 접속한 채팅방에서 하루 동안 대화하는 구조이다.</li>
-<li>채팅방이 매일 갱신된다는 조건하에 서비스 중단 영향이 없다고는 하지 못하나, 갱신 전 짧은 배포 점검시간을 사전에 안내하고 배포한다면 크게 문제가 되지 않을 것이라고 판단했다.</li>
-<li>또한 Chatting Service는 독립된 서비스기 때문에 다른 VM에 장애 전파 영향이 없고, 초기 배포 이후 추가 기능 개발 계획이 없어 배포 빈도가 낮을 것으로 예상했다. 따라서 무중단 배포로 얻는 서비스 연속성의 이점이 있지만 이를 위한 추가 자원과 트래픽 전환 절차를 관리하는 부담이 더 크다고 판단했다.</li>
-<li>이에 따라 사전에 안내한 점검 시간에 Recreate 방식으로 배포를 선택했다.
-<ul>
-<li>GCP Graceful Shutdown으로 처리 중인 메시지 저장과 연결 정리를 마친 뒤 신버전을 실행하고,  헬스 체크를 통과하면 채팅 서비스를 시작하고, 배포 실패 시 이전 버전으로 복구한다.</li>
-</ul>
-</li>
-</ul>
-</li>
-</ul>
-<p>참고 자료 : <a href="https://docs.cloud.google.com/compute/docs/instances/graceful-shutdown-overview">https://docs.cloud.google.com/compute/docs/instances/graceful-shutdown-overview</a></p>
-<p>참고 자료 : <a href="https://velog.io/@makeitcloud/GCP-Managed-Instance-Group-%EA%B4%80%EB%A6%AC%ED%98%95-%EC%9D%B8%EC%8A%A4%ED%84%B4%EC%8A%A4-%EA%B7%B8%EB%A3%B9-%EC%9D%B4%ED%95%B4%ED%95%98%EA%B8%B0">https://velog.io/@makeitcloud/GCP-Managed-Instance-Group-관리형-인스턴스-그룹-이해하기</a></p>
-<p>참고 자료 : <a href="https://jasmini.tistory.com/23">https://jasmini.tistory.com/23</a></p>
-<p>참고 자료 : <a href="https://velog.io/@arkchive/%EB%8C%80%EA%B7%9C%EB%AA%A8-%EC%8B%9C%EC%8A%A4%ED%85%9C-%EC%84%A4%EA%B3%84-%EA%B8%B0%EC%B4%88-12%EC%9E%A5-%EC%B1%84%ED%8C%85-%EC%8B%9C%EC%8A%A4%ED%85%9C-%EC%84%A4%EA%B3%84">https://velog.io/@arkchive/대규모-시스템-설계-기초-12장-채팅-시스템-설계</a></p>
-<p><a href="https://drive.google.com/file/d/1_kSiSQ8UK-LSb9ycxyUjHpmQuaBH3gxe/view?usp=sharing">https://drive.google.com/file/d/1_kSiSQ8UK-LSb9ycxyUjHpmQuaBH3gxe/view?usp=sharing</a> v2 CD</p>
-<hr>
-<h2>8. 확장 이후 발생하는 새로운 한계 분석</h2>
-<p>지금까지의 설계로 v2 시점의 트래픽과 장애 상황은 감당할 수 있는 구조를 만들었다. 하지만 이 구조가 모든 문제를 해결한 것은 아니다. 오히려 서버 수를 늘리고 관리형 서비스를 새로 도입하면서, v1에는 없던 새로운 종류의 부담이 여러 곳에서 생겼다.</p>
-<h3>8.1 늘어난 VM 수만큼 늘어난 운영 부담</h3>
-<p>v1은 VM 2대였지만, v2는 Frontend 2대 + Backend 2대 + AI Server 2대 + Chat Server 1대, 총 7대의 VM과 API DB(HA 구성) + Chat DB + AI DB까지 관리 대상이 됐다. 인프라 인원은 여전히 2명 그대로다. VM이 늘어난 만큼 OS 보안 패치, 방화벽 규칙, IAM 권한을 확인해야 할 것들도 함께 늘어난다. v1에서는 VM 2대만 신경 쓰면 됐지만, v2에서는 서비스별로 설정을 각각 관리해야 한다.</p>
-<h3>8.2 서비스별로 다른 속도로 커지는 확장 요구</h3>
-<p>5번에서 이미 Auto Scaling을 보류하고 Backend, AI Server를 고정 2대로 운영하기로 했다. 이 선택의 대가는, 트래픽이 예상보다 빨리 늘어나는 서비스(예를 들어, 채팅이 갑자기 인기를 끄는 경우)가 생겨도 사람이 지표를 보고 판단해서 VM을 수동으로 늘려야 한다는 것이다. 서비스마다 성장 속도가 다르게 나타나면 서비스마다 몇 대를 늘리고 줄일지 직접 정하고 유지하는 방식은 점점 어려워진다.</p>
-<h3>8.3 Chat Server의 SPOF 문제</h3>
-<p>Chat Server는 비용과 우선순위 문제로 여전히 1대다. 지금은 부가 기능이라 감수할 수 있는 위험이지만, 채팅이 핵심 기능으로 성장한다면 새로운 결정이 필요해 보인다.</p>
-<h3>8.4 e2-medium 1대당 30RPS라는 한계 자체는 사라지지 않았다</h3>
-<p>이번 설계는 VM을 늘렸지만, VM 한 대가 처리할 수 있는 물리적인 한계를 바꾼 것은 아니다. 1번에서 이미 우리 서비스가 v1에서 v2로 400% 성장했다는 것을 전제로 뒀는데, 같은 성장률로 v3까지 이어진다면 지금의 고정 2대 구성으로는 다시 부족해지고, 그때마다 VM을 몇 대 더 늘릴지를 다시 계산해서 수동으로 반영해야 하는 상황이 반복된다.</p>
-<h3>8.5 서비스가 늘어난 만큼 늘어난 네트워크와 배포 관리</h3>
-<p>v1에는 없던 내부 통신 경로가 여러 개 새로 생겼고, 그만큼 방화벽 규칙과 헬스체크 대상도 함께 늘었다. 배포 대상도 늘었다.</p>
-<p>이 한계들은 지금 당장 서비스가 멈추지는 않지만, 인프라 인원 2명이 이 정도 규모의 VM과 관리형 서비스를 계속 사람이 판단해서 운영하는 방식이 언제까지 지속 가능한지, 그리고 이 시점에 Kubernetes 같은 운영 플랫폼을 도입해서 얻는 이득이 지금 감수하는 복잡도보다 큰지를 판단하는 근거로 5단계 설계에서 이어서 다룰 예정이다.</p>
-<!-- notionvc: d3023f0d-1b47-4641-b7ab-dc36e47ca501 -->
+## 8. v2 인프라 아키텍처
+<img width="1182" height="618" alt="Image" src="https://github.com/user-attachments/assets/1e160110-ae71-4eaf-8a06-5dc9c0c05a3d" />
