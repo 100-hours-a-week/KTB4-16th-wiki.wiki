@@ -770,4 +770,4 @@ AI Server를 제외하고는 VM이 여전히 1대이다. 지금은 부하테스�
 
 
 ## 8. v2 인프라 아키텍처
-<img width="1182" height="618" alt="Image" src="https://github.com/user-attachments/assets/1e160110-ae71-4eaf-8a06-5dc9c0c05a3d" />
+<img width="70%" alt="Image" src="https://github.com/user-attachments/assets/1e160110-ae71-4eaf-8a06-5dc9c0c05a3d" />
