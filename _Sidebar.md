@@ -17,6 +17,7 @@
 - [[CI 파이프라인 설계 |Cloud-Wiki-2]]
 - [[CD 파이프라인 설계 |Cloud-Wiki-3]]
 - [[컨테이너 기반 서비스 확장 및 운영 자동화 설계 |Cloud-Wiki-4]]
+- [[Kubernetes 기반 운영 플랫폼 설계 |Cloud-Wiki-5]]
 
 </details>
 <details>
