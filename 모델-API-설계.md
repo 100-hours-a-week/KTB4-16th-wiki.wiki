@@ -1,5 +1,35 @@
 # 모델 API 설계
 
+AI팀이 FastAPI로 구현한 **AI 서버의 API 명세서**입니다.
+
+> **기준**: `main` 브랜치 (2026-10-20 운영 배포, PR #92) 코드.
+> 기획안(2026-10-01)에서 바뀐 곳은 제목에 🔄, 새로 생긴 곳은 🆕, 없어진 곳은 ❌로 표시했습니다.
+
+---
+
+## 0. 기획안 대비 바뀐 점 🔄
+
+| 항목 | 기획안 (10/01) | 지금 (V2) | 바뀐 이유 |
+|---|---|---|---|
+| ID 타입 | 문자열 (`"u_1044"`) | 기능1~5는 숫자(Long). 모더레이션만 문자열 | 백엔드 DB가 BIGINT. 모더레이션은 채팅 서버 계약을 따름 |
+| 곡 필드 | `artist`, `albumArtUrl` | `artistName`, `externalTrackId`, `albumImageUrl`, `externalUrl` (전부 필수) | 백엔드 `music_tracks` 컬럼 이름과 맞춰 그대로 저장할 수 있게 |
+| 추천 곡 수 | 3곡 | 5곡 | 2026-10-02 팀 결정 |
+| 기능1·3 곡 찾기 | LLM이 검색어를 만들어 Spotify 검색 | Claude 1회 호출 + 곡 풀 하이브리드 검색 → Spotify로 실존 확인 | 문자열 검색으로는 분위기에 맞는 곡이 안 나오고, 없는 곡을 엉뚱한 곡으로 바꿔치기함 |
+| `rewrittenQuery` | LLM이 만든 검색어 | 기능1은 상황 태그 요약, 기능3은 항상 `""` | 검색어 방식 폐기. 백엔드 계약 유지를 위해 필드만 남김 |
+| 기능1 요청 | 장소 필수 | 장소 선택, `nearbyTracks`·`excludeTrackIds` 추가 | 자물쇠 없던 곳은 장소 ID가 없음. 주변 곡은 백엔드가 모아서 전달 |
+| 기능1·3 장애 시 | 규칙 기반 검색어·지역 인기곡 폴백 | `degraded: true` + 빈 곡 목록. Spotify 장애는 `502` | 폴백 곡이 상황과 안 맞음. 200 빈 결과로는 백엔드가 장애를 못 알아챔 |
+| 기능2 RECAP | 통계·분포·요약 전부 AI가 생성, 콜백은 완료 알림만 | AI는 사진 장면 분포 + 요약 글만. **결과를 완료 콜백에 실어 보냄** | 기분·아티스트·장소 통계는 백엔드 MySQL로 직접 계산하기로 협의. 결과를 따로 가져가는 조회 API는 백엔드가 쓰지 않아 삭제 |
+| 기능4 데이터 수집 | 백엔드가 `POST /api/embeddings/generate`·`DELETE`로 보냄 | ❌ API 삭제. **AI 워커가 5분마다 백엔드 DB에서 직접 가져옴** | 백엔드 호출이 빠지면 벡터가 안 쌓임. 읽어 오는 쪽 하나로 통일 (반영이 최대 5분 늦어지는 것은 감수) |
+| 기능4 원문 저장 | AI DB에 원문 저장 안 함 | 기록 원문(코멘트 포함)을 `record_facts`에 저장 | 기능5 조건 검색(장소·날씨·기간)에 필요 |
+| 기능5 응답 | 답변 + 카드 정보 + 유사도 | 답변 + `recordId`만 (전부 맞음 / 일부 맞음 분리) | 카드는 백엔드가 자기 DB로 만들기로 협의 |
+| 기능6 취향 그룹 | K-means 군집 + 실시간 배정 API 3개 | 매일 23시 배치로 장르 그룹별 질문 생성, 백엔드는 **읽기 전용 뷰**로 조회 | 사용자 수가 적어 군집이 의미 없음. 배정 API 왕복 대신 DB 뷰가 단순 |
+| 모더레이션 라우팅 | nginx가 8001로 직접 전달 | Gateway(8000)가 받아서 내부 8001로 전달 | 외부에 여는 포트를 8000 하나로 |
+| 모더레이션 기준값 | 미정 | 유해 확률 0.9 이상이면 차단 | "야", "하이" 같은 짧은 말이 0.5~0.83으로 막히는 문제 (2026-10-20) |
+| 플레이리스트 저장 API | Spotify에 플레이리스트 생성 | ❌ 삭제 | 백엔드가 호출하지 않음. 추천 플레이리스트는 백엔드가 자기 DB에 저장 |
+| 질문 생성 API | 클러스터별 문항 생성 (동기) | ❌ 삭제 | 질문은 매일 배치가 만들어 저장. 저장하지 않는 미리보기 API는 아무도 호출하지 않음 |
+| 질문 배치 수동 실행 API | 없음 | ❌ 삭제 (잠시 `daily-batch`로 있었음) | 이틀 치를 미리 만들고 빠진 날은 다음 배치·재시작 때 채워서 수동 실행이 필요 없음 |
+| 헬스체크 | Gateway·모더레이션 2개 | 임베딩까지 3개, 전부 8000으로 확인 | 임베딩(8002)은 컨테이너 안에서만 열려 밖에서 상태를 볼 수 없었음 |
+
 ---
 
 ## 1. 공통 규약
@@ -30,7 +60,6 @@
 |---|---|---|
 | `INVALID_INPUT` | 400 | 필수 값 누락·형식 오류. `field`에 필드 이름 |
 | `UNAUTHORIZED` | 401 | `X-Internal-Token`이 없거나 틀림 |
-| `MONTHLY_REPORT_NOT_FOUND` | 404 | 기능2 결과가 아직 없음 |
 | `EXTERNAL_API_FAILED` | 502 | Spotify 곡 확인이 전부 실패 |
 | `UPSTREAM_UNAVAILABLE` | 503 | LLM·CLIP·임베딩·내부 모더레이션 서비스 연결 실패 |
 | `MODEL_UNAVAILABLE` | 503 | 모더레이션 모델 파일이 없음 |
@@ -45,27 +74,25 @@
 |---|---|---|---|---|---|
 | 1 | `/api/context-recommend` | POST | 기능1 상황 맞춤 추천 | 동기 | 백엔드 |
 | 2 | `/api/reports/batch-generate` | POST | 기능2 RECAP 배치 생성 | 비동기 | 백엔드 스케줄러 |
-| 3 | `/api/reports/{userId}` | GET | 기능2 RECAP 결과 조회 | 동기 | 백엔드 |
-| 4 | `/api/photo-recommend` | POST | 기능3 사진 기반 추천 | 동기 | 백엔드 |
-| 5 | `/api/memory-search` | POST | 기능5 기억 검색 | 동기 | 백엔드 |
-| 6 | `/api/balance/daily-batch` | POST | 기능6 매일 배치 수동 실행 | 비동기 | 운영자 (복구용) |
-| 7 | `/api/moderation/check` | POST | 기능6 유해성 판정 | 동기 | 채팅 서버 |
-| 8 | `/api/health` | GET | 상태 확인 (Gateway) | 동기 | 로드밸런서 |
-| 9 | `/api/moderation/health` | GET | 상태 확인 (모더레이션, 8001로 전달) | 동기 | 모니터링 |
-| 10 | `/api/embed/health` | GET | 상태 확인 (임베딩, 8002로 전달) | 동기 | 모니터링 |
+| 3 | `/api/photo-recommend` | POST | 기능3 사진 기반 추천 | 동기 | 백엔드 |
+| 4 | `/api/memory-search` | POST | 기능5 기억 검색 | 동기 | 백엔드 |
+| 5 | `/api/moderation/check` | POST | 기능6 유해성 판정 | 동기 | 채팅 서버 |
+| 6 | `/health` (`/api/health`도 같은 응답) | GET | 상태 확인 (Gateway) | 동기 | 로드밸런서·배포 확인 (`/health`) |
+| 7 | `/api/moderation/health` | GET | 상태 확인 (모더레이션, 8001로 전달) | 동기 | 모니터링 |
+| 8 | `/api/embed/health` 🆕 | GET | 상태 확인 (임베딩, 8002로 전달) | 동기 | 모니터링 |
 
 ### AI → BE
 
 | # | 방식 | 언제 |
 |---|---|---|
 | 1 | `POST /internal/ai/report-ready` (콜백) | 월간 리포트 배치 생성 완료 |
-| 2 | 백엔드 MySQL **읽기**  | 기능4 자물쇠 동기화(5분마다), 기능5 자물쇠 확인, 기능6 사용자 그룹·장르 통계 |
+| 2 | 백엔드 MySQL **읽기** 🆕 | 기능4 자물쇠 동기화(5분마다), 기능5 자물쇠 확인, 기능6 사용자 그룹·장르 통계 |
 
 - AI는 `BACKEND_MYSQL_URL` 계정으로 백엔드 MySQL을 **읽기만** 합니다.
 - 5분 동기화는 **마지막으로 읽은 위치 이후에 생기거나 바뀌거나 지워진 자물쇠만** 500개씩 읽습니다. 처음 켰을 때만 전체를 읽습니다(백필). 읽는 테이블은 `records`·`music_tracks`·`places`·`record_photos`입니다.
 - 이 계정의 테이블 권한 범위는 클라우드팀 설정입니다. 필요한 최소 범위는 자물쇠·곡·장소·사용자(선호 장르) 읽기입니다.
 
-### BE → AI DB 
+### BE → AI DB 🆕
 
 방향이 위와 반대입니다. **백엔드가 AI의 PostgreSQL을 읽습니다.**
 
@@ -143,7 +170,7 @@
 | Spotify 곡 확인 전부 실패 | `502 EXTERNAL_API_FAILED` |
 | 맞는 곡 없음 | `200` + `tracks: []` (에러 아님) |
 
-## 4. 기능2 — RECAP 리포트 
+## 4. 기능2 — RECAP 리포트 🔄
 
 ### 4-1. POST /api/reports/batch-generate
 
@@ -159,7 +186,7 @@
 | year | int | Y | 2026 이상 |
 | month | int | Y | 1~12 |
 | userIds | Long[] | N | 생략 시 전체 사용자 |
-| batchRequestId  | string | N | 같은 달을 여러 번 돌릴 때 구분값. 콜백에 그대로 돌려줌 (영문·숫자·`-`, 64자 이하) |
+| batchRequestId 🆕 | string | N | 같은 달을 여러 번 돌릴 때 구분값. 콜백에 그대로 돌려줌 (영문·숫자·`-`, 64자 이하) |
 
 **Response 202**
 ```json
@@ -168,28 +195,33 @@
 
 ### 4-2. POST /internal/ai/report-ready (AI → BE 콜백) 🔄
 
-```json
-{ "jobId": "rpt_202610", "year": 2026, "month": 10, "generatedAt": "2026-11-01T00:10:00Z",
-  "results": [ ... ], "batchRequestId": "recap-2026-10-a" }
-```
+배치가 끝나면 **결과까지 실어서** 백엔드에 보냅니다. 백엔드는 이 내용을 자기 DB에 저장해 화면에 씁니다.
 
-- `batchRequestId`는 요청에 있었을 때만 넣습니다.
-
-### 4-3. GET /api/reports/{userId}?year=&month= 🆕
-
-콜백을 받은 백엔드가 실제 리포트 내용을 가져갈 때 호출합니다.
-
-**Response 200**
 ```json
 {
-  "userId": 1044, "year": 2026, "month": 10,
-  "photoScenes": [ { "tag": "노을", "count": 5, "ratio": 42 }, { "tag": "카페", "count": 3, "ratio": 25 } ],
-  "aiRecap": { "status": "COMPLETED", "text": "이번 달은 비 오는 저녁에 잔잔한 노래를 자주 담았어요." }
+  "jobId": "report_batch_2026-10", "year": 2026, "month": 10, "generatedAt": "2026-11-01T00:10:00Z",
+  "results": [
+    { "userId": 1044, "status": "COMPLETED",
+      "aiRecap": { "text": "이번 달은 비 오는 저녁에 잔잔한 노래를 자주 담았어요." },
+      "photoScenes": [ { "tag": "노을", "count": 5, "ratio": 42 }, { "tag": "카페", "count": 3, "ratio": 25 } ],
+      "errorCode": null },
+    { "userId": 2001, "status": "FAILED", "aiRecap": { "text": null }, "photoScenes": [], "errorCode": "GENERATION_FAILED" }
+  ],
+  "batchRequestId": "recap-2026-10-a"
 }
 ```
 
 | 필드 | 설명 |
 |---|---|
+| results[].status | `COMPLETED` / `FAILED` (재시도를 다 쓰고 포기한 사용자도 포함) |
+| results[].photoScenes[].ratio | 정수 % |
+| results[].aiRecap.text | AI가 쓴 한 달 회고 글 |
+| batchRequestId | 요청에 있었을 때만 넣음 |
+
+- ❌ 기분·아티스트·장소 통계는 없습니다. 백엔드가 자기 MySQL로 직접 계산합니다.
+- 결과는 AI DB(`monthly_reports`)에도 남습니다.
+
+---|---|
 | photoScenes[].ratio | 정수 % |
 | aiRecap.text | AI가 쓴 한 달 회고 글 |
 
@@ -334,7 +366,12 @@
 **AI가 하는 일**: 매일 장르 그룹별 "오늘의 질문"을 만들고, 채팅 메시지를 검사합니다.
 **백엔드가 하는 일**: 질문 보여주기, 같은 질문에 다른 답을 고른 사람끼리 매칭, 채팅방.
 
-**매일 배치** 🆕 — 워커가 매일 **23:00(KST)**에 다음 날 질문을 그룹별로 만들고(23:40까지 재시도), AI DB에 저장합니다. 서버가 늦게 켜지면 켜질 때 빠진 날을 채웁니다. 백엔드는 아래 뷰로 읽습니다.
+**매일 배치** 🆕 — API가 없습니다. 워커가 매일 **23:00(KST)**에 질문을 그룹별로 만들고(23:40까지 재시도), AI DB에 저장합니다. 백엔드는 아래 뷰로 읽습니다.
+
+- 매일 밤 다음 날과 그다음 날(2일 치)을 확인해, 질문이 없는 날짜·그룹만 만듭니다. 처음 한 번만 이틀 치가 생기고 이후엔 매일 하루 치가 추가됩니다.
+- 배치가 하루 실패해도 다음 날 질문은 전날 밤에 이미 만들어져 있어 화면이 비지 않습니다. 빠진 날은 다음 날 밤 배치가 채웁니다.
+- 서버가 꺼져 있다 켜지면 워커가 시작할 때 빠진 날을 채웁니다. 이틀 연속 실패하면 원인을 고친 뒤 서버를 재시작하면 됩니다.
+- 날짜·그룹당 승인 질문은 1개로 DB에서 막습니다 (서버 2대가 동시에 돌려도 중복 없음).
 
 | 뷰 | 컬럼 |
 |---|---|
@@ -344,18 +381,7 @@
 - 장르 그룹(`music_genre`): 발라드, 댄스, 랩/힙합, R&B/Soul, 인디음악, 록/메탈, 포크/블루스, 트로트, POP, 일렉트로니카, OST, 재즈, J-POP, 공통
 - **V2는 모든 사용자를 `공통` 그룹 하나로 둡니다.** 사용자 수가 적어 그룹을 나누면 매칭이 안 되기 때문입니다. 그룹 배정 규칙(저장곡 최다 장르 → 온보딩 장르, 인원이 적으면 공통)은 만들어 두었고, 사용자가 늘면 켭니다.
 
-### 8-1. POST /api/balance/daily-batch 🆕
-
-운영자용 수동 실행(다시 돌리기). 평소엔 워커가 알아서 합니다. 서버가 켜져 있는데 그날 배치만 실패한 경우(예: LLM 장애)를 복구할 때 씁니다. 서버가 꺼져 있다 켜진 경우는 워커가 시작할 때 빠진 날을 자동으로 채웁니다.
-
-```json
-// Request (date 생략 시 내일, KST)
-{ "date": "2026-10-21" }
-// Response 202
-{ "status": "QUEUED", "date": "2026-10-21" }
-```
-
-### 8-2. POST /api/moderation/check 🔄
+### 8-1. POST /api/moderation/check 🔄
 
 채팅 메시지 전송의 **동기 게이트**입니다. 통과하지 못한 메시지는 저장·전송되지 않습니다.
 
@@ -418,13 +444,13 @@
 
 | 엔드포인트 | 확인 대상 | 응답 |
 |---|---|---|
-| `GET /api/health` | Gateway(8000) | `{ "status": "ok", "uptimeSeconds": 8213 }` |
+| `GET /health` | Gateway(8000) | `{ "status": "ok", "uptimeSeconds": 8213 }` — `/api/health`도 같은 응답 |
 | `GET /api/moderation/health` | 모더레이션(8001)로 전달 | `{ "status": "ok", "modelVersion": "kcelectra-v1-stage3", "uptimeSeconds": 8213 }` |
 | `GET /api/embed/health` 🆕 | 임베딩(8002)로 전달 | `{ "status": "ok", "model": "nlpai-lab/KURE-v1", "dim": 1024, "uptimeSeconds": 8213 }` |
 
 - 전달 대상 프로세스가 죽어 있으면 `503 UPSTREAM_UNAVAILABLE`입니다.
 - 모델 파일이 없으면 프로세스는 떠 있어서 `200`이지만, 모더레이션은 `modelVersion: null`, 임베딩은 `model: null`·`dim: null`로 알 수 있습니다.
-- 로드밸런서는 `/api/health`만 봅니다. 모더레이션·임베딩 상태는 모니터링에서 따로 봅니다.
+- 로드밸런서는 `/health`만 봅니다 (클라우드 설정 `health_paths.ai`). 모더레이션·임베딩 상태는 모니터링에서 따로 봅니다.
 
 ---
 
@@ -434,8 +460,8 @@
 
 | 구분 | 건수 | 엔드포인트 |
 |---|---|---|
-| 동기 | 8 | context-recommend, reports/{userId}, photo-recommend, memory-search, moderation/check, health, moderation/health, embed/health |
-| 비동기 (202) | 2 | reports/batch-generate, balance/daily-batch |
+| 동기 | 7 | context-recommend, photo-recommend, memory-search, moderation/check, health, moderation/health, embed/health |
+| 비동기 (202) | 1 | reports/batch-generate |
 | 콜백 (AI → BE) | 1 | internal/ai/report-ready |
 
 ### 10.2 정해진 시간에 도는 작업 🆕
