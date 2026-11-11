@@ -3625,4 +3625,4 @@ Helm과의 차이점: Helm이 정해진 템플릿에 변수 값을 채워 넣어
 
 ### 4.6. 배포 흐름
 
-!image.png
+<img width="80%" alt="image" src="https://github.com/user-attachments/assets/b87d98ed-623f-469d-8bbf-e10dbc611ecd" />
