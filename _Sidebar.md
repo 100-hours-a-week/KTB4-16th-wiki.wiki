@@ -11,7 +11,7 @@
 </details>
 <details>
 
-<summary>📖 클라우드 Wiki</summary>
+<summary>📖 클라우드 설계 Wiki</summary>
 
 - [[EC2 + Docker Compose 기반 초기 배포 설계 |Cloud-Wiki]]
 - [[CI 파이프라인 설계 |Cloud-Wiki-2]]
